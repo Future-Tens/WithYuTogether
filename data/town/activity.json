@@ -1,0 +1,16 @@
+{
+    "open": false,
+    "closed_text": "🎁 活躍系統與期間活動準備中，敬請期待！",
+    "default_emoji": "🎁",
+    "max_prizes": 10,
+    "points": {
+        "checkin": { "name": "簽到", "emoji": "📅", "each": 20, "daily": 20 },
+        "help":    { "name": "幫朋友", "emoji": "🤝", "each": 2,  "daily": 20 },
+        "like":    { "name": "按讚", "emoji": "❤️", "each": 2,  "daily": 10 },
+        "event":   { "name": "活動", "emoji": "🎪", "each": 5,  "daily": 50 }
+    },
+    "initial_prizes": [
+        { "name": "皇家美髮券", "emoji": "💇", "monthly_qty": 10, "cost": 300 },
+        { "name": "皇家整形券", "emoji": "🎭", "monthly_qty": 10, "cost": 300 }
+    ]
+}

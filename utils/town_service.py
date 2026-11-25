@@ -33,6 +33,8 @@ class Content:
         self.quests = load("quests.json")
         self.achievements = load("achievements.json")
         self.workshop = load("workshop.json")
+        self.activity = load("activity.json")
+        self.events = load("events.json")
 
 
 # ==========================================
@@ -48,6 +50,23 @@ def next_day_start(now):
     """下一個台灣時間 00:00 的 Unix 秒數。"""
     d = datetime.fromtimestamp(now, TPE).replace(hour=0, minute=0, second=0, microsecond=0)
     return int((d + timedelta(days=1)).timestamp())
+
+
+def month_key(now):
+    """台灣時間的月份字串，例如 2026-11。"""
+    return day_key(now)[:7]
+
+
+def next_month_start(now):
+    """下個月 1 號 00:00（台灣時間）的 Unix 秒數。"""
+    d = datetime.fromtimestamp(now, TPE)
+    y, m = (d.year + 1, 1) if d.month == 12 else (d.year, d.month + 1)
+    return int(datetime(y, m, 1, tzinfo=TPE).timestamp())
+
+
+def day_start(day):
+    """'YYYY-MM-DD'（台灣時間）當天 00:00 的 Unix 秒數。"""
+    return int(datetime.fromisoformat(day).replace(tzinfo=TPE).timestamp())
 
 
 def week_start(now):
@@ -510,3 +529,8 @@ def quest_cooldown(content):
 def earned_achievements(content, stats):
     """stats: {統計名稱: 數值}。回傳已達成的成就 id。"""
     return [aid for aid, a in content.achievements.items() if stats.get(a["stat"], 0) >= a["count"]]
+
+
+def activity_open(content):
+    """activity.json 的 open：false 時活躍系統與期間活動都是「準備中」（不給點、不開活動、按鈕停用）。"""
+    return bool(content.activity.get("open", True))

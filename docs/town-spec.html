@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>小鎮 MVP 規格</title>
+<title>小鎮 v1.5 規格草稿</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -164,13 +164,13 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="eyebrow"><span class="chip green">MVP 規格 · 已定案</span><span>WithYuTogether</span><span>2026-11-10</span></div>
+    <div class="eyebrow"><span class="chip green">MVP 規格 · 已定案</span><span class="chip green">v1.5 已發布 · 活躍準備中</span><span>WithYuTogether</span><span>2026-11-10</span></div>
     <h1>小鎮 <code>/小鎮</code></h1>
     <p class="lede">一個在 Discord 裡慢慢經營的小遊戲：每天簽到、種田、下礦坑，把收成賣掉換風幣，再去朋友的農場幫忙澆水除蟲。所有操作都在同一則訊息上用按鈕完成。</p>
   </header>
 
   <nav class="toc" aria-label="章節">
-    <a href="#play">玩法</a><a href="#crops">農田</a><a href="#rare">稀有作物</a><a href="#mine">礦坑</a><a href="#workshop">工坊</a><a href="#social">社交</a><a href="#quest">任務牆</a><a href="#shop">商店</a>
+    <a href="#play">玩法</a><a href="#crops">農田</a><a href="#rare">稀有作物</a><a href="#mine">礦坑</a><a href="#workshop">工坊</a><a href="#social">社交</a><a href="#quest">任務牆</a><a href="#shop">商店</a><a href="#activity">活躍</a><a href="#event">期間活動</a>
     <span class="sep">|</span>
     <a href="#decisions">決策</a><a href="#ui">畫面</a><a href="#rules">規則實作</a><a href="#schema">資料表</a><a href="#content">JSON</a><a href="#files">檔案</a><a href="#roadmap">路線</a>
   </nav>
@@ -290,15 +290,15 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
       <thead><tr><th>加工品</th><th>材料</th><th>時間</th><th class="num">材料原價</th><th class="num">基準價</th></tr></thead>
       <tbody>
         <tr><td>🥬 醃白菜</td><td class="wrap-ok">小白菜 ×4＋石頭 ×5</td><td>1h</td><td class="num">130</td><td class="num">140</td></tr>
-        <tr><td>🥫 番茄醬</td><td class="wrap-ok">番茄 ×3＋銅礦 ×2</td><td>3h</td><td class="num">316</td><td class="num">340</td></tr>
-        <tr><td>🌽 玉米罐頭（Lv2）</td><td class="wrap-ok">玉米 ×3＋鐵礦 ×3</td><td>5h</td><td class="num">459</td><td class="num">490</td></tr>
-        <tr><td>🥧 南瓜派（Lv2）</td><td class="wrap-ok">南瓜 ×2＋胡蘿蔔 ×2＋銅礦 ×3</td><td>6h</td><td class="num">488</td><td class="num">520</td></tr>
-        <tr><td>🍍 黃金鳳梨（Lv3）</td><td class="wrap-ok">鳳梨 ×2＋金礦 ×4</td><td>10h</td><td class="num">1,040</td><td class="num">1,100</td></tr>
-        <tr><td>💍 寶石首飾（Lv3）</td><td class="wrap-ok">寶石 ×2＋秘銀 ×1</td><td>6h</td><td class="num">440</td><td class="num">470</td></tr>
-        <tr><td>🫙 星辰果醬（Lv3）</td><td class="wrap-ok">西瓜 ×2＋星辰石 ×1</td><td>12h</td><td class="num">1,000</td><td class="num">1,060</td></tr>
+        <tr><td>🥫 番茄醬</td><td class="wrap-ok">番茄 ×3＋銅礦 ×2</td><td>1h</td><td class="num">316</td><td class="num">340</td></tr>
+        <tr><td>🌽 玉米罐頭（Lv2）</td><td class="wrap-ok">玉米 ×3＋鐵礦 ×3</td><td>1h</td><td class="num">459</td><td class="num">490</td></tr>
+        <tr><td>🥧 南瓜派（Lv2）</td><td class="wrap-ok">南瓜 ×2＋胡蘿蔔 ×2＋銅礦 ×3</td><td>1h</td><td class="num">488</td><td class="num">520</td></tr>
+        <tr><td>🍍 黃金鳳梨（Lv3）</td><td class="wrap-ok">鳳梨 ×2＋金礦 ×4</td><td>1h</td><td class="num">1,040</td><td class="num">1,100</td></tr>
+        <tr><td>💍 寶石首飾（Lv3）</td><td class="wrap-ok">寶石 ×2＋秘銀 ×1</td><td>1h</td><td class="num">440</td><td class="num">470</td></tr>
+        <tr><td>🫙 星辰果醬（Lv3）</td><td class="wrap-ok">西瓜 ×2＋星辰石 ×1</td><td>1h</td><td class="num">1,000</td><td class="num">1,060</td></tr>
       </tbody>
     </table></div>
-    <p class="muted small">定價目標：等好價（3 天內最高價）才賣時，平均獲利 ≈ 材料原價 × 1.3。基準價 ≈ 材料原價 × 1.06，品質期望值 ×1.115，3 天最高行情期望約 +10%。當天直接賣約 ×1.19。滿級玩家 3 槽都做長配方，時薪約多 85 風幣。</p>
+    <p class="muted small">定價目標：等好價（3 天內最高價）才賣時，平均獲利 ≈ 材料原價 × 1.3。基準價 ≈ 材料原價 × 1.06，品質期望值 ×1.115，3 天最高行情期望約 +10%。當天直接賣約 ×1.19。v1.5 起所有配方都是 1 小時，產量改由材料（作物、礦石）決定，而不是製作時間。</p>
     <h4>🧳 貿易商與每日行情</h4>
     <p>加工品只能賣給首頁的「🧳 貿易商」（商店的賣出會略過 <code>goods:</code>）。<b>只有加工品有行情</b>：每種每天在基準價 ±20% 之間，台灣時間 00:00 換日，同一個伺服器大家一樣，作物與礦石維持固定價。任務獎勵用基準價，不受行情影響。</p>
     <ul>
@@ -325,15 +325,15 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
 
   <section id="quest">
     <h3>📜 任務牆與成就</h3>
-    <p>每個伺服器一面任務牆，固定 6 格，所有人看到的都一樣。任務要求交付背包裡的作物、礦石或加工品，<b>誰先交付誰拿獎勵</b>，沒有每日次數上限。</p>
+    <p>每個伺服器一面任務牆，固定 6 格，所有人看到的都一樣。任務要求交付背包裡的作物或加工品（v1.5 起不再出現礦石，留給工坊），<b>誰先交付誰拿獎勵</b>，沒有每日次數上限。</p>
     <div class="tbl"><table>
       <thead><tr><th>稀有度</th><th class="num">機率</th><th class="num">獎勵</th><th>期限</th><th>內容</th></tr></thead>
       <tbody>
-        <tr><td>⚪ 普通</td><td class="num">70%</td><td class="num">市價 ×1.5</td><td>24h</td><td class="wrap-ok">一般作物或礦石</td></tr>
-        <tr><td>🔵 稀有</td><td class="num">20%</td><td class="num">市價 ×2</td><td>24h</td><td class="wrap-ok">數量較多、長作物、組合，或任意金色作物 ×1</td></tr>
-        <tr><td>🟣 罕見</td><td class="num">8.9%</td><td class="num">市價 ×3</td><td>48h</td><td class="wrap-ok">寶石、秘銀、多種組合、指定金色作物</td></tr>
-        <tr><td>🟡 傳說</td><td class="num">1%</td><td class="num">市價 ×5</td><td>72h</td><td class="wrap-ok">彩虹作物、星辰石；出現與完成時發公告</td></tr>
-        <tr><td>🌈 神話</td><td class="num">0.1%</td><td class="num">市價 ×10</td><td>72h</td><td class="wrap-ok">大型組合；出現與完成時發公告</td></tr>
+        <tr><td>⚪ 普通</td><td class="num">45%</td><td class="num">市價 ×1.5</td><td>24h</td><td class="wrap-ok">一般作物或初級加工品</td></tr>
+        <tr><td>🔵 稀有</td><td class="num">30%</td><td class="num">市價 ×2</td><td>24h</td><td class="wrap-ok">數量較多、長作物、組合，或任意金色作物 ×1</td></tr>
+        <tr><td>🟣 罕見</td><td class="num">19%</td><td class="num">市價 ×3</td><td>48h</td><td class="wrap-ok">長作物組合、指定金色作物、中級加工品</td></tr>
+        <tr><td>🟡 傳說</td><td class="num">4.5%</td><td class="num">市價 ×5</td><td>72h</td><td class="wrap-ok">彩虹作物、大量金色作物、高級加工品；出現與完成時發公告</td></tr>
+        <tr><td>🌈 神話</td><td class="num">1.5%</td><td class="num">市價 ×10</td><td>72h</td><td class="wrap-ok">大型組合；出現與完成時發公告</td></tr>
       </tbody>
     </table></div>
     <ul>
@@ -366,6 +366,51 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
     <p class="muted small">本頁所有數值都是初始值，會放在 JSON 裡，上線後依實際經濟狀況調整。</p>
   </section>
 
+  <section id="activity">
+    <h3>🎁 活躍點數與楓之谷虛寶 <span class="chip warn">v1.5</span></h3>
+    <p>在小鎮裡簽到、幫朋友、參加期間活動就能累積<b>活躍點數</b>，用點數兌換管理員準備的<b>楓之谷虛寶</b>。活躍點數和風幣是分開的，風幣再多也換不到虛寶。這個功能<b>只在指定的伺服器開放</b>，其他伺服器看不到。</p>
+    <div class="tbl"><table>
+      <thead><tr><th>動作</th><th class="num">每次</th><th class="num">每日上限</th></tr></thead>
+      <tbody>
+        <tr><td>📅 簽到</td><td class="num">+20</td><td class="num">20</td></tr>
+        <tr><td>💧 幫朋友澆水、🐛 幫朋友除蟲（合計）</td><td class="num">+2</td><td class="num">20</td></tr>
+        <tr><td>❤️ 按讚</td><td class="num">+2</td><td class="num">10</td></tr>
+        <tr><td>🎪 參加期間活動（例如捐獻公共設施）</td><td class="num">+5</td><td class="num">50</td></tr>
+        <tr><td><b>合計</b></td><td></td><td class="num"><b>100</b></td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li>每日上限在台灣時間 00:00 重算。收成、挖礦、工坊、交任務不給活躍點數。</li>
+      <li>點數在<b>每月 1 號台灣時間 00:00 歸零</b>，月底前記得換掉。</li>
+      <li>每個獎品<b>每人每天可兌換 1 次</b>，沒有每月上限。</li>
+      <li>每個獎品每月有固定數量，<b>每月 1 號自動補滿</b>，上個月沒換完的不累積。先換先得。</li>
+      <li>兌換時 bot 會直接記下你<b>當下在伺服器的暱稱</b>，管理員照這個名字在遊戲裡手動發放，發放後 bot 會私訊通知你。<b>請先把伺服器暱稱改成你的楓之谷角色名稱再兌換。</b></li>
+      <li>兌換要按兩次：第一次按獎品，按鈕會變成「確定兌換？」，再按一次才會扣點數。</li>
+    </ul>
+    <div class="tbl"><table>
+      <thead><tr><th>第一批獎品</th><th class="num">每月數量</th><th class="num">所需點數</th></tr></thead>
+      <tbody>
+        <tr><td>💇 皇家美髮券</td><td class="num">10</td><td class="num">300</td></tr>
+        <tr><td>🎭 皇家整形券</td><td class="num">10</td><td class="num">300</td></tr>
+      </tbody>
+    </table></div>
+    <p>從小鎮首頁按「🎁 活躍」或輸入 <code>/活躍</code> 打開活躍畫面，可以看到本月點數、今天賺了幾點、每個獎品的剩餘數量，以及自己的兌換紀錄和發放狀態。</p>
+  </section>
+
+  <section id="event">
+    <h3>🎪 期間活動 <span class="chip warn">v1.5</span></h3>
+    <p>活躍伺服器每 <b>4 週</b>換一種活動玩法，一期接一期、中間不留空檔。首頁第四排的活動按鈕會跟著當期活動換名字，旁邊是「🎁 活躍」。活動開始和結束都會發公告。參加活動每次得 5 活躍點，每天最多 50 點；每種活動自己決定「什麼算一次參加」。</p>
+    <h4>第一期：🏛️ 公共設施</h4>
+    <p>全伺服器一起蓋公共設施（噴水池、石橋、燈籠街、廣場舞台、鐘塔、花園）。每座設施隨機要求 <b>1 種作物、1 種礦物、1 種加工品</b>，大家把物品捐進去，三樣都湊齊就蓋好，下一座<b>馬上出現</b>。</p>
+    <ul>
+      <li>需求數量：作物 <b>20</b> 個、礦物 <b>20</b> 個、加工品 <b>3</b> 個。</li>
+      <li>按一次捐 <b>1 個</b>，得 5 活躍點，一天前 10 次有點數；之後還能繼續捐，只是不給點數，貢獻照算。已經湊齊的那一項按鈕會停用。</li>
+      <li>作物只收沒有突變的，品質最差的先用（過熟、被蟲咬過的也算數）；加工品任何品質都收，先用普通的。</li>
+      <li><b>貢獻度</b>＝捐出物品的基準價總和（過熟也算全價）。設施蓋好時，每個人拿到<b>自己的貢獻度 × 1.3 風幣</b>，並公告貢獻前 3 名。</li>
+      <li>活動結束時還沒蓋好的那一座，直接照目前的貢獻發風幣，捐出去的東西一定有回報。結束公告會列出這期一共蓋了幾座。</li>
+    </ul>
+  </section>
+
   <!-- ============ PART 2 ============ -->
   <div class="part">
     <div class="part-label">第二部分 · 給開發</div>
@@ -384,10 +429,12 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
       <div><span class="k">MVP 社交</span><span class="v">排行榜、澆水、除蟲、按讚</span></div>
       <div><span class="k">轉帳</span><span class="v">不開放</span></div>
       <div><span class="k">任務牆</span><span class="v">伺服器共用 6 格、交付型、先到先得、無每日上限、完成後冷卻 30 分鐘</span></div>
-      <div><span class="k">稀有度</span><span class="v">普通 70%、稀有 20%、罕見 8.9%、傳說 1%、神話 0.1%</span></div>
+      <div><span class="k">稀有度</span><span class="v">普通 45%、稀有 30%、罕見 19%、傳說 4.5%、神話 1.5%</span></div>
       <div><span class="k">私訊通知</span><span class="v">首頁三段切換（關／每塊／全部），預設關閉；過熟前 1 小時、礦坑挖完也通知；私訊失敗自動關閉並提醒</span></div>
       <div><span class="k">工坊</span><span class="v">800 風幣解鎖、1→3 槽（風幣＋礦石）、一槽一份、過熟作物算全價、突變作物不用、品質 80/19/1%（×1/×1.5/×3）</span></div>
       <div><span class="k">貿易商</span><span class="v">只收購加工品；只有加工品有每日行情 ±20%（伺服器共用）；全賣保留任務需要量；完美品兩段確認</span></div>
+      <div><span class="k">活躍系統</span><span class="v">v1.5。只在 <code>config.json</code> 的 <code>activity_guild_id</code> 開放；點數來源：簽到 20、幫澆水／除蟲每次 2（合計上限 20）、按讚每次 2（上限 10）、期間活動每次 5（上限 50），與風幣分開、每月 1 號歸零；獎品每人每天每項 1 次、無每月上限、每月 1 號自動補滿；兌換時記錄兌換者的伺服器暱稱（不填表、不查 Nexon API），按兩次確認，管理員手動發放；不做防小號（管理員監管）</span></div>
+      <div><span class="k">期間活動</span><span class="v">v1.5。只在活躍伺服器；每期 4 週、一期接一期不留空檔、用 <code>events.json</code> 排期程、沒有提前結束指令、不做活動成就。第一期公共設施：作物 20／礦物 20／加工品 3，每次捐 1 個，貢獻度 × 1.3 風幣，期末未完成的照貢獻結算</span></div>
       <div><span class="k">公告</span><span class="v">管理員用 <code>/設定公告</code> 指定頻道；傳說以上任務的出現與完成、彩虹作物都發到那裡</span></div>
     </div>
   </section>
@@ -439,7 +486,15 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
  │   ├─ 🏪 商店 → 賣出（Select 單項 / 🧺 普通作物 / ⛏️ 普通礦物 / 全部賣出）/ 🌾 升級農田（Select）/ 解鎖田地 / 升級十字鎬
  │   ├─ 📜 任務牆 → 交付 1～6（物品不夠時停用）
  │   ├─ 🏅 成就 → Select 裝備稱號
- │   └─ 🏆 排行榜 → 總資產 / 本週收入 / 人氣 / 稀有收藏 / 任務
+ │   ├─ 🏆 排行榜 → 總資產 / 本週收入 / 人氣 / 稀有收藏 / 任務
+│   ├─ 🏛️ 當期活動（只在活躍伺服器，第四排；名稱跟著活動換）→ 公共設施：進度、我的貢獻、前 3 名、
+│   │                捐作物 / 捐礦物 / 捐加工品（各捐 1 個，湊齊的停用）
+│   └─ 🎁 活躍（只在活躍伺服器，第四排，跟活動按鈕同一排）→ 獎品按鈕（可用伺服器自訂 emoji）
+│                → 按鈕變成 ⚠️「確定兌換？」→ 再按一次：記錄伺服器暱稱、扣點、更新畫面＋發公告
+├─ /活躍                 （同一個活躍畫面，ephemeral）
+├─ /活躍獎品 新增 名稱 每月數量 點數 [emoji]   （管理伺服器權限）
+├─ /活躍獎品 刪除 → Select 選獎品           （管理伺服器權限）
+├─ /活躍紀錄 → 未發放清單（Select 選一筆）→ ✅ 已發放 → 私訊玩家  （管理伺服器權限）
  ├─ 🏘️ 拜訪（任何人的首頁都能按）→ ephemeral 成員選單（UserSelect，custom_id townuser:visit）→ 換成對方的拜訪畫面
  ├─ 別人的公開農場訊息（最下排訪客按鈕）
  │   └─ 💧 澆水 / 🐛 除蟲 / ❤️ 按讚 → 回饋用 ephemeral，順便更新那則公開訊息
@@ -525,6 +580,51 @@ recipe_input_items：ore:&lt;id&gt; 直接扣；crop:&lt;id&gt; 只看 crop:&lt;
 market_pct(guild, day, recipe) = sha256("guild:YYYY-MM-DD:recipe") 前 8 bytes mod 41 − 20
 收購價 = round(基準價 × 品質倍率 × (100 + pct) / 100)
 保留量 = Σ open 且未過期任務中 goods:&lt;配方&gt; 的數量；goods_sellable 依 普通 → 精緻 → 完美 扣保留量</pre>
+    <h4>活躍系統（v1.5）</h4>
+<pre><span class="c">-- 只有 guild_id == config.activity_guild_id 時才給點；設定沒填就整個功能關閉</span>
+加點：在原本動作的同一個 tx 裡呼叫 _add_activity(c, g, u, kind, now)
+      kind ∈ checkin(20/20) · help(2/20，澆水＋除蟲共用) · like(2/10) · event(5/50)   <span class="c">-- 每次/每日上限，放 activity.json</span>
+      month = 台灣時間 YYYY-MM，day = YYYY-MM-DD
+      列的 month ≠ 本月 → points = 0                         <span class="c">-- 懶惰歸零，不用排程</span>
+      今日已得 = activity_daily(g, u, day, kind)
+      實得 = min(每次, 每日上限 − 今日已得)；實得 &gt; 0 才寫入兩張表
+兌換（BEGIN IMMEDIATE，一個 tx 內全部檢查再寫入）：
+      獎品存在且未刪除
+      本月剩餘 = monthly_qty − COUNT(本月該獎品的兌換)  &gt; 0
+      今天沒換過同一個獎品
+      points ≥ cost  → 扣點、寫一筆 activity_redemptions（character = 兌換當下的伺服器暱稱）
+剩餘數量是算出來的，所以每月 1 號「自動補滿」不需要排程。</pre>
+    <ul>
+      <li>兌換是兩段式：<code>town:actpick:&lt;owner&gt;:&lt;prize_id&gt;</code> 先檢查一次（不行就直接回錯誤），可以的話重畫活躍畫面，該獎品按鈕換成 danger 樣式的「確定兌換？」（<code>town:actredeem:…</code>），其他獎品按鈕不變；按下確定才在 tx 裡再檢查一次並寫入。</li>
+      <li>記錄的名字是 <code>interaction.user.display_name</code>（有伺服器暱稱就是暱稱，沒有就是 Discord 顯示名稱），存的是兌換當下的快照，之後改暱稱不影響紀錄；<code>/活躍紀錄</code> 同時顯示這個名字和 <code>&lt;@user&gt;</code>，管理員可以對照。不經過 Nexon API。</li>
+      <li>兌換成功後用 <code>send_announcement</code> 發到公告頻道：「🎁 <b>玩家</b> 用活躍點數兌換了 💇皇家美髮券！本月還剩 7 個。」公告用 <code>&lt;@user&gt;</code>（不 ping），兌換時記錄的暱稱只在 <code>/活躍紀錄</code> 顯示。</li>
+      <li><b>自訂 emoji</b>：<code>/活躍獎品 新增</code> 的 emoji 欄位用 <code>discord.PartialEmoji.from_str</code> 解析。自訂 emoji 要 <code>bot.get_emoji(id)</code> 拿得到才接受，否則回錯誤。每次繪製畫面時再檢查一次，emoji 已被刪掉就改用 🎁，避免整個訊息因為無效的 emoji 被 Discord 拒絕。</li>
+      <li><b>刪除獎品</b>是軟刪除（寫 <code>deleted_at</code>），活躍畫面不再顯示，但還沒發放的兌換紀錄照樣出現在 <code>/活躍紀錄</code>。</li>
+      <li>活躍畫面最多顯示 10 個獎品（兩排按鈕），<code>/活躍獎品 新增</code> 超過時回錯誤。</li>
+      <li>標成已發放時寫 <code>delivered_at</code>、<code>delivered_by</code>，再私訊玩家「你的〈獎品〉已經發放到〈兌換時的暱稱〉了」；私訊失敗不影響發放紀錄。</li>
+      <li><b>指令只註冊在活躍伺服器</b>：<code>/活躍</code>、<code>/活躍獎品</code>、<code>/活躍紀錄</code> 用 <code>tree.add_command(..., guild=Object(activity_guild_id))</code> 加入，cog 在 bot ready 後對那個伺服器 sync 一次。<code>main.py</code> 原本的全域 sync 不變。管理指令加 <code>default_permissions(manage_guild=True)</code>。</li>
+      <li>第一次啟動時如果 <code>activity_prizes</code> 是空的，從 <code>activity.json</code> 的 <code>initial_prizes</code> 建立皇家美髮券與皇家整形券。</li>
+    </ul>
+    <h4>期間活動與公共設施（v1.5）</h4>
+<pre><span class="c">-- events.json 的 schedule 依開始時間排序；目前活動 = start ≤ now &lt; end 的那一筆（台灣時間）</span>
+current_event(now) → {id, type, name, emoji, start, end} 或 None（排程用完時首頁顯示停用的「🎪 活動準備中」）
+quest_loop（每分鐘）順便：
+  活動已開始但 event_runs 沒有 started → 發開始公告、寫 started_at
+  活動已結束但沒有 settled           → 呼叫該類型的 settle()、發結束公告、寫 settled_at
+活動類型介面（之後新增玩法只要實作這幾個）：
+  render(snap, now) · actions{...} · settle(guild, event, now)
+
+公共設施（type = "facility"）：
+  開新的一座：從 buildings 抽名字，crop / ore / goods 池各抽 1 種，數量取 qty 範圍
+  捐獻（BEGIN IMMEDIATE）：該項未湊齊 → 從背包扣 1 個（作物：非突變、pct 最低先；加工品：普通先）
+        → 寫 event_donations(value = 基準價) → 該項 donated + 1 → _add_activity(kind="event")
+        → 三項都湊齊：status = done，依 Σvalue × 1.3 發風幣（ledger reason "facility"），同一 tx 開下一座
+  settle：目前那座 open 的，依已捐的 Σvalue × 1.3 發風幣，status = settled；公告本期共完成幾座</pre>
+    <ul>
+      <li>捐的人搶最後一個名額時由 tx 決定，晚到的人回「這一項已經湊齊了」，物品不會被扣。</li>
+      <li>風幣直接進錢包並寫 <code>town_ledger</code>，所以本週收入榜也算得到。完成公告列出設施名稱、前 3 名和總獎金。</li>
+      <li>活動畫面用 <code>town:evdonate:&lt;owner&gt;:crop|ore|goods</code>，跟其他小鎮按鈕同一套 DynamicItem。</li>
+    </ul>
     <h4>時間</h4>
     <p>DB 存 UTC Unix 秒數。「哪一天」和「哪一週」用 <code>Asia/Taipei</code> 計算，<code>day</code> 欄位存 <code>YYYY-MM-DD</code>。</p>
   </section>
@@ -577,6 +677,29 @@ town_stats      guild_id, user_id, key, value          PK(guild_id, user_id, key
                 <span class="c">-- 其餘成就統計直接算：簽到/收成/讚數取 town_players，澆水/按讚次數取 town_social，</span>
                 <span class="c">-- 除蟲次數與賣出總額取 town_ledger，任務數取 town_quests（舊存檔也算得到）</span>
 
+activity_points       guild_id, user_id, month, points=0  PK(guild_id, user_id)
+                      <span class="c">-- v1.5；month 不是本月就視為 0</span>
+
+activity_daily        guild_id, user_id, day, kind, points  PK(guild_id, user_id, day, kind)
+                      <span class="c">-- 各來源今天已得的點數，用來套每日上限</span>
+
+event_runs            guild_id, event_id, started_at, settled_at   PK(guild_id, event_id)
+
+event_facilities      id, guild_id, event_id, building, requirements(JSON: [{match, qty, donated}]),
+                      status(open/done/settled), created_at, completed_at
+                      INDEX(guild_id, event_id, id)
+
+event_donations       id, guild_id, facility_id, user_id, slot(crop/ore/goods), item_id,
+                      value, created_at              INDEX(facility_id, user_id)
+
+activity_prizes       id, guild_id, name, emoji, monthly_qty, cost,
+                      created_at, deleted_at            <span class="c">-- deleted_at 非 NULL = 已刪除</span>
+
+activity_redemptions  id, guild_id, user_id, prize_id, month, day, character,  <span class="c">-- character = 兌換當下的伺服器暱稱</span>
+                      cost, created_at, delivered_at, delivered_by
+                      INDEX(guild_id, prize_id, month)
+                      <span class="c">-- delivered_at 為 NULL = 待發放</span>
+
 guild_settings.announce_channel   <span class="c">-- /設定公告；由 DatabaseManager 管理，全機器人共用</span></pre>
   </section>
 
@@ -623,7 +746,7 @@ guild_settings.announce_channel   <span class="c">-- /設定公告；由 Databas
                  "fine":    { "name": "精緻", "emoji": "✨", "weight": 19, "price_mult": 1.5 },
                  "perfect": { "name": "完美", "emoji": "🌟", "weight": 1, "price_mult": 3, "announce": true } },
   "market": { "range_pct": 20, "trend_days": 7 },
-  "recipes": { "ketchup": { "name": "番茄醬", "emoji": "🥫", "tier": 1, "min_pickaxe": 1, "hours": 3,
+  "recipes": { "ketchup": { "name": "番茄醬", "emoji": "🥫", "tier": 1, "min_pickaxe": 1, "hours": 1,
                             "inputs": { "crop:tomato": 3, "ore:copper": 2 }, "base_price": 340 } } }
 
 <span class="c">// quests.json  （match：ore:&lt;id&gt; / crop:&lt;作物&gt;:&lt;變異&gt; / crop:*:&lt;變異&gt; / goods:&lt;配方&gt;；match 給陣列時隨機選一個）</span>
@@ -637,6 +760,40 @@ guild_settings.announce_channel   <span class="c">-- /設定公告；由 Databas
 <span class="c">// achievements.json  （stat 達到 count 就解鎖；每次非翻頁的操作後檢查一次）</span>
 { "rainbow_10": { "category": "farm", "name": "追虹者", "emoji": "🌈",
                   "desc": "收成 10 株彩虹作物", "stat": "crop_rainbow", "count": 10, "announce": true } }</pre>
+<pre><span class="c">// activity.json（v1.5）</span>
+{
+  "default_emoji": "🎁",
+  "max_prizes": 10,
+  "points": { "checkin": { "each": 20, "daily": 20 },
+              "help":    { "each": 2,  "daily": 20 },
+              "like":    { "each": 2,  "daily": 10 },
+              "event":   { "each": 5,  "daily": 50 } },
+  "initial_prizes": [
+    { "name": "皇家美髮券", "emoji": "💇", "monthly_qty": 10, "cost": 300 },
+    { "name": "皇家整形券", "emoji": "🎭", "monthly_qty": 10, "cost": 300 }
+  ]
+}
+<span class="c">// config.json 新增 "activity_guild_id": "&lt;伺服器 ID&gt;"（沒填 = 活躍系統與期間活動都關閉）</span>
+
+<span class="c">// events.json（v1.5）</span>
+{
+  "schedule": [
+    { "id": "facility_1", "type": "facility", "name": "公共設施", "emoji": "🏛️",
+      "start": "2026-12-01", "end": "2026-12-29" }
+  ],
+  "facility": {
+    "per_click": 1,
+    "reward_mult": 1.3,
+    "qty": { "crop": [20, 20], "ore": [20, 20], "goods": [3, 3] },
+    "crop_pool": ["bokchoy", "carrot", "tomato", "corn", "pumpkin", "pineapple", "watermelon"],
+    "ore_pool": ["stone", "copper", "iron", "goldore"],
+    "goods_pool": ["pickle", "ketchup", "corncan", "pie"],
+    "buildings": [ { "name": "噴水池", "emoji": "⛲" }, { "name": "石橋", "emoji": "🌉" },
+                   { "name": "燈籠街", "emoji": "🏮" }, { "name": "廣場舞台", "emoji": "🎪" },
+                   { "name": "鐘塔", "emoji": "🕰️" }, { "name": "花園", "emoji": "🌷" } ]
+  }
+}
+<span class="c">// start / end 是台灣時間當天 00:00；qty 是 [最少, 最多]，兩個數字一樣就是固定數量</span></pre>
   </section>
 
   <section id="files">
@@ -648,6 +805,9 @@ guild_settings.announce_channel   <span class="c">-- /設定公告；由 Databas
         <tr><td><code>utils/town_service.py</code></td><td class="wrap-ok">遊戲規則：擲骰、狀態判斷、計價。不碰 Discord、不碰 DB，可直接寫單元測試</td></tr>
         <tr><td><code>utils/town_db.py</code></td><td class="wrap-ok">建表與所有 SQL，沿用 <code>DatabaseManager.get_connection()</code></td></tr>
         <tr><td><code>data/town/*.json</code></td><td class="wrap-ok">作物、變異、礦坑、礦物、升級與獎勵數值，工坊配方與行情（workshop），任務池（quests）與成就（achievements）</td></tr>
+        <tr><td><code>utils/activity_db.py</code> <span class="chip warn">v1.5</span></td><td class="wrap-ok">活躍點數、獎品、兌換紀錄、期間活動與公共設施的建表與 SQL；<code>_add_activity</code> 給 <code>town_db</code> 在原本的 tx 裡呼叫</td></tr>
+        <tr><td><code>cogs/activity_cog.py</code> <span class="chip warn">v1.5</span></td><td class="wrap-ok"><code>/活躍</code>、<code>/活躍獎品</code>、<code>/活躍紀錄</code>、emoji 檢查；活躍畫面本身由 <code>town_cog</code> 的 page 繪製，按鈕走同一套 DynamicItem</td></tr>
+        <tr><td><code>utils/event_service.py</code> <span class="chip warn">v1.5</span></td><td class="wrap-ok">期間活動排程（目前活動、開始／結束判斷）與公共設施的抽題規則，不碰 Discord、不碰 DB</td></tr>
         <tr><td><code>cogs/settings_cog.py</code></td><td class="wrap-ok"><code>/設定公告</code> 指令</td></tr>
         <tr><td><code>utils/announce.py</code></td><td class="wrap-ok"><code>send_announcement()</code>：發到公告頻道，沒設定時改發 fallback 頻道或不發</td></tr>
       </tbody>
@@ -661,11 +821,12 @@ guild_settings.announce_channel   <span class="c">-- /設定公告；由 Databas
       <div><span class="p">MVP</span><span>簽到、農田（蟲害、變異、過熟枯萎）、礦坑、背包、商店與升級、排行榜、澆水／除蟲／按讚</span></div>
       <div><span class="p">第二階段</span><span>✅ 任務牆、38 個成就與稱號、公告頻道、農田升級、私訊通知。接下來：送禮（待領取禮物盒）、好感度、農場留言板、每週社區目標</span></div>
       <div><span class="p">v1.4</span><span>✅ 工坊（7 種加工品、3 種品質、製作槽升級）、貿易商與加工品每日行情、加工品任務、6 個工坊成就</span></div>
+      <div><span class="p">v1.5</span><span>✅ 活躍系統（2026-11-25 發布，<code>activity.json</code> <code>open: false</code> 準備中）：簽到、幫朋友、參加期間活動累積活躍點數（各項每日上限、每月歸零），兌換楓之谷虛寶（每月庫存、每人每天每項 1 次、管理員手動發放），管理員新增／刪除獎品與發放紀錄。期間活動框架（4 週一期），第一期公共設施</span></div>
       <div><span class="p">之後</span><span>成熟私訊通知、季節與天氣事件、更多作物與礦層</span></div>
     </div>
   </section>
 
-  <footer>小鎮 · WithYuTogether · 規格版本 v1.4（2026-11-19）。所有數值為初始值。</footer>
+  <footer>小鎮 · WithYuTogether · 規格版本 v1.5（2026-11-25 發布）。所有數值為初始值。</footer>
 </div>
 
 </body>

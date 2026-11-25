@@ -4,6 +4,7 @@ import random
 import sqlite3
 from contextlib import contextmanager
 
+from utils import activity_db
 from utils import town_service as svc
 from utils.town_service import TownError
 
@@ -63,6 +64,7 @@ EMPTY_PLOT = dict(crop_id=None, planted_at=None, ready_at=None, mutation=None, m
 class TownDB:
     def __init__(self, content, db_path=None):
         self.content = content
+        self.activity_guild = None  # 活躍系統開放的伺服器 id（字串）；None = 不給活躍點數
         if db_path is None:
             from utils.db_manager import DatabaseManager
             db_path = DatabaseManager().db_path
@@ -151,6 +153,12 @@ class TownDB:
             raise TownError(f"風幣不夠：需要 {cost} 風幣，你只有 {gold} 風幣。")
         conn.execute("INSERT INTO town_ledger (guild_id, user_id, delta, reason, created_at) VALUES (?,?,?,?,?)",
                      (g, u, -cost, reason, now))
+
+    def _activity(self, conn, g, u, kind, now):
+        """只有活躍伺服器才加活躍點數，回傳加了幾點。"""
+        if self.activity_guild is None or g != self.activity_guild or not svc.activity_open(self.content):
+            return 0
+        return activity_db.add_points(conn, self.content, g, u, kind, now)
 
     @staticmethod
     def _add_item(conn, g, u, item_id, qty):
@@ -275,7 +283,8 @@ class TownDB:
                          (today, total, g, u))
             self._add_gold(conn, g, u, daily, "checkin", now)
             self._add_gold(conn, g, u, milestone, "milestone", now)
-        return {"total": total, "daily": daily, "milestone": milestone}
+            activity = self._activity(conn, g, u, "checkin", now)
+        return {"total": total, "daily": daily, "milestone": milestone, "activity": activity}
 
     # ---------- 農田 ----------
 
@@ -361,7 +370,7 @@ class TownDB:
         """除掉農場上所有的蟲。訪客幫忙時每隻蟲給獎勵。"""
         g, owner = self._ids(guild_id, owner_id)
         actor = str(actor_id)
-        reward = 0
+        reward = activity = 0
         with self.tx() as conn:
             self._player(conn, g, owner)
             slots = [s for s, p in self._plots(conn, g, owner).items() if svc.has_pest(p, now)]
@@ -373,7 +382,8 @@ class TownDB:
                 self._player(conn, g, actor)
                 reward = self.content.settings["social"]["pest_reward"] * len(slots)
                 self._add_gold(conn, g, actor, reward, "pest_reward", now)
-        return {"slots": slots, "reward": reward}
+                activity = self._activity(conn, g, actor, "help", now)
+        return {"slots": slots, "reward": reward, "activity": activity}
 
     # ---------- 社交 ----------
 
@@ -406,8 +416,9 @@ class TownDB:
             reward = social["water_reward"]
             self._add_gold(conn, g, actor, reward, "water_reward", now)
             self._add_gold(conn, g, owner, reward, "water_reward", now)
+            activity = self._activity(conn, g, actor, "help", now)
         return {"slot": plot["slot"], "crop_id": plot["crop_id"], "saved": saved, "reward": reward,
-                "remaining": social["water_daily_cap"] - used - 1}
+                "remaining": social["water_daily_cap"] - used - 1, "activity": activity}
 
     def like(self, guild_id, owner_id, actor_id, now):
         g, owner = self._ids(guild_id, owner_id)
@@ -420,7 +431,8 @@ class TownDB:
             except sqlite3.IntegrityError:
                 raise TownError("你今天已經幫這座農場按過讚了。") from None
             conn.execute("UPDATE town_players SET likes = likes + 1 WHERE guild_id=? AND user_id=?", (g, owner))
-            return self._player(conn, g, owner)["likes"]
+            activity = self._activity(conn, g, actor, "like", now)
+            return {"likes": self._player(conn, g, owner)["likes"], "activity": activity}
 
     # ---------- 礦坑 ----------
 
