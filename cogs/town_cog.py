@@ -228,7 +228,7 @@ class TownCog(commands.Cog):
                     allowed_mentions=NO_PINGS)
 
     async def _event_tick(self, guild, guild_id, now):
-        """期間活動開始時發公告；已結束的活動結算（公共設施照目前貢獻發風幣）。"""
+        """期間活動開始時發公告；已結束的活動結算（公共設施照目前貢獻結算）。"""
         r = self.act.event_tick(guild_id, now)
         if guild is None:
             return
@@ -242,20 +242,27 @@ class TownCog(commands.Cog):
             text = f"🎪 期間活動 {ev['emoji']} **{ev['name']}** 結束了！這期一共蓋好了 **{st['built']}** 座公共設施。"
             if st["payouts"]:
                 total = sum(p[3] for p in st["payouts"])
-                text += (f"\n最後一座「{st['building']}」還沒蓋完，已經照目前的貢獻發給 {len(st['payouts'])} 位居民"
-                         f"共 {total:,} 風幣。")
+                if total:
+                    text += (f"\n最後一座「{st['building']}」還沒蓋完，已經照目前的貢獻發給 {len(st['payouts'])} 位居民"
+                             f"共 {total:,} 風幣。")
+                else:
+                    text += f"\n感謝所有參與的居民，最後一座「{st['building']}」也有 {len(st['payouts'])} 位居民出力！"
             await send_announcement(guild, text, allowed_mentions=NO_PINGS)
 
     def _facility_done_text(self, done):
         emoji = ev_svc.building_emoji(self.content, done["building"])
         lines = [f"{emoji} 公共設施「**{done['building']}**」蓋好了！"]
+        total = sum(p[3] for p in done["payouts"])
         top = done["payouts"][:3]
         if top:
             lines.append("貢獻前 3 名：" + "　".join(
-                f"{MEDALS[i]} {name or f'<@{uid}>'}（+{gold:,} 風幣）" for i, (uid, name, _, gold) in enumerate(top)))
-        total = sum(p[3] for p in done["payouts"])
+                f"{MEDALS[i]} {name or f'<@{uid}>'}（" + (f"+{gold:,} 風幣" if total else f"貢獻 {v:,}") + "）"
+                for i, (uid, name, v, gold) in enumerate(top)))
         nxt = ev_svc.building_emoji(self.content, done["next"])
-        lines.append(f"一共發給 {len(done['payouts'])} 位居民 {total:,} 風幣。下一座{nxt}「{done['next']}」已經開工！")
+        if total:
+            lines.append(f"一共發給 {len(done['payouts'])} 位居民 {total:,} 風幣。下一座{nxt}「{done['next']}」已經開工！")
+        else:
+            lines.append(f"感謝 {len(done['payouts'])} 位居民的貢獻！下一座{nxt}「{done['next']}」已經開工！")
         return "\n".join(lines)
 
     def _achievement_notes(self, g, user, now):
@@ -314,7 +321,18 @@ class TownCog(commands.Cog):
             elif self.db.pop_notify_failed(g, owner):
                 notice = "⚠️ 私訊失敗，通知已關閉，請開啟伺服器私訊後再按「🔕 通知」打開。"
         embed, view = self.render("home", g, owner, now, notice=notice)
-        await interaction.response.send_message(embed=embed, view=view, allowed_mentions=NO_PINGS)
+        sent = await interaction.response.send_message(embed=embed, view=view, allowed_mentions=NO_PINGS)
+        if sent.message_id and interaction.channel_id:
+            old = self.db.swap_home_message(g, owner, interaction.channel_id, sent.message_id)
+            if old:
+                await self._delete_message(*old)
+
+    async def _delete_message(self, channel_id, message_id):
+        """刪掉 bot 自己之前發的小鎮訊息；已經不在或沒權限就算了。"""
+        try:
+            await self.bot.get_partial_messageable(channel_id).get_partial_message(message_id).delete()
+        except discord.HTTPException:
+            pass
 
     @app_commands.command(name="小鎮說明", description="打開小鎮的玩法指南網頁")
     async def town_guide(self, interaction: discord.Interaction):
@@ -637,7 +655,7 @@ class TownCog(commands.Cog):
                 done_text = self._facility_done_text(r["completed"])
                 mine = next((p for p in r["completed"]["payouts"] if p[0] == str(owner)), None)
                 text += f"\n🎉 你捐了最後一個，「{r['completed']['building']}」蓋好了！"
-                if mine:
+                if mine and mine[3]:
                     text += f"你拿到 **{mine[3]:,} 風幣**。"
                 announces.append(done_text)
             return "event", None, text, announces
@@ -825,11 +843,12 @@ class TownCog(commands.Cog):
             return e, [self._btn("activity", owner, label="活躍", emoji="🎁", row=1), self._back(owner, row=1)]
         st = self.act.facility(g, owner, ev, now)
         fac = st["facility"]
+        mult = self.content.events["facility"]["reward_mult"]
         emoji = ev_svc.building_emoji(self.content, fac["building"])
         e = discord.Embed(title=f"{ev['emoji']} {ev['name']}：{emoji} {fac['building']}", color=PURPLE,
-                          description=(f"全伺服器一起把三樣物品湊齊，設施就蓋好了！蓋好後依貢獻發風幣（貢獻 × "
-                                       f"{self.content.events['facility']['reward_mult']}），下一座馬上開工。\n"
-                                       f"這期已經蓋好 **{st['built']}** 座 · 活動 <t:{ev['end_at']}:R> 結束"))
+                          description=("全伺服器一起把三樣物品湊齊，設施就蓋好了！"
+                                       + (f"蓋好後依貢獻發風幣（貢獻 × {mult}），" if mult else "")
+                                       + f"下一座馬上開工。\n這期已經蓋好 **{st['built']}** 座 · 活動 <t:{ev['end_at']}:R> 結束"))
         items = []
         per = self.content.events["facility"]["per_click"]
         for req in fac["requirements"]:
@@ -847,8 +866,8 @@ class TownCog(commands.Cog):
         cap = self.content.activity["points"]["event"]["daily"]
         mine = st["mine"]
         e.add_field(name="🙋 你的貢獻",
-                    value=(f"貢獻 {mine:,}（蓋好可拿約 {ev_svc.facility_reward(self.content, mine):,} 風幣）"
-                           f"\n🎁 今天的活動點數 {st['event_points']}/{cap}"), inline=False)
+                    value=(f"貢獻 {mine:,}" + (f"（蓋好可拿約 {ev_svc.facility_reward(self.content, mine):,} 風幣）" if mult else "")
+                           + f"\n🎁 今天的活動點數 {st['event_points']}/{cap}"), inline=False)
         e.set_footer(text=f"💰 {p['gold']:,} 風幣 · 作物用沒突變的、品質最差的先捐，過熟也算全價 · 加工品先捐普通的")
         items += [
             self._btn("event", owner, label="重新整理", emoji="🔄", row=1),
@@ -1152,13 +1171,14 @@ class TownCog(commands.Cog):
                     if have < n:
                         short.append(f"{info['name']}×{n - have}")
                 mark = "🔒" if locked else ("✅" if not short else "▫️")
+                held = sum(n for i, n in inv.items() if n > 0 and i.startswith(f"goods:{rid}:"))
                 rows.append(f"{mark} {r['emoji']} **{r['name']}** · {fmt_duration(r['hours'] * svc.HOUR)} · "
-                            f"基準 {r['base_price']:,} 風幣\n　{' ＋ '.join(mats)}")
+                            f"基準 {r['base_price']:,} 風幣 · 🎒 背包 {held} 個\n　{' ＋ '.join(mats)}")
                 if not locked:
                     options.append(discord.SelectOption(
                         label=f"{r['name']}（{fmt_duration(r['hours'] * svc.HOUR)}）", value=rid, emoji=r["emoji"],
-                        description=("材料足夠" if not short else "還缺 " + "、".join(short))
-                                    + f" · 基準 {r['base_price']:,} 風幣"))
+                        description=(("材料足夠" if not short else "還缺 " + "、".join(short))
+                                     + f" · 基準 {r['base_price']:,} 風幣 · 背包 {held} 個")[:100]))
             head = label + (f"（🔒 需要 Lv{need_lv} 十字鎬）" if locked else "")
             e.add_field(name=head, value="\n".join(rows)[:1024], inline=False)
         quals = W["qualities"]
@@ -1316,7 +1336,10 @@ class TownCog(commands.Cog):
                     for r, h in zip(q["requirements"], have):
                         info = svc.requirement_info(self.content, r["match"])
                         mark = "✅" if h >= r["qty"] else "▫️"
-                        lines.append(f"{mark} {info['emoji']} {info['name']} ×{r['qty']}（你有 {min(h, r['qty'])}）")
+                        owned = svc.requirement_owned(r["match"], inv)
+                        unfresh = svc.requirement_unfresh(r["match"], inv)
+                        extra = f"，另有 {unfresh} 個不新鮮的不能交" if unfresh else ""
+                        lines.append(f"{mark} {info['emoji']} {info['name']} ×{r['qty']}（你有 {owned}{extra}）")
                     if ok and svc.has_wildcard(q["requirements"]):
                         lines.append(f"💰 你現在交付可得 **{svc.quest_reward(self.content, q, take):,} 風幣**")
                     value = "\n".join(lines) + f"\n⌛ <t:{q['expires_at']}:R> 過期"

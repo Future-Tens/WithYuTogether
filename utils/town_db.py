@@ -91,6 +91,10 @@ class TownDB:
             if "workshop_slots" not in cols:
                 # 工坊製作槽數；0 = 還沒解鎖工坊
                 conn.execute("ALTER TABLE town_players ADD COLUMN workshop_slots INTEGER NOT NULL DEFAULT 0")
+            if "home_message" not in cols:
+                # 這個玩家目前公開的小鎮訊息；再開 /小鎮 時刪掉舊的，每人只留一則
+                conn.execute("ALTER TABLE town_players ADD COLUMN home_channel TEXT")
+                conn.execute("ALTER TABLE town_players ADD COLUMN home_message TEXT")
             mine_cols = {r["name"] for r in conn.execute("PRAGMA table_info(town_mining)")}
             if "notified" not in mine_cols:
                 conn.execute("ALTER TABLE town_mining ADD COLUMN notified INTEGER NOT NULL DEFAULT 0")
@@ -875,6 +879,18 @@ class TownDB:
         g, u = self._ids(guild_id, user_id)
         with self.tx() as conn:
             conn.execute("UPDATE town_players SET notify='off', notify_failed=1 WHERE guild_id=? AND user_id=?", (g, u))
+
+    def swap_home_message(self, guild_id, user_id, channel_id, message_id):
+        """記下新的小鎮訊息，回傳上一則的 (channel_id, message_id)；沒有或跟新的一樣就回傳 None。"""
+        g, u = self._ids(guild_id, user_id)
+        with self.tx() as conn:
+            row = conn.execute("SELECT home_channel, home_message FROM town_players WHERE guild_id=? AND user_id=?",
+                               (g, u)).fetchone()
+            conn.execute("UPDATE town_players SET home_channel=?, home_message=? WHERE guild_id=? AND user_id=?",
+                         (str(channel_id), str(message_id), g, u))
+        if row is None or not row["home_message"] or row["home_message"] == str(message_id):
+            return None
+        return int(row["home_channel"]), int(row["home_message"])
 
     def pop_notify_failed(self, guild_id, user_id):
         """回傳是否有私訊失敗的提醒，並清掉（只提醒一次）。"""

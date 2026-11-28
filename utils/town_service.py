@@ -468,6 +468,24 @@ def requirement_matches(match, item_id):
             and m[2] == i[2] and i[3] == "100")
 
 
+def requirement_owned(match, inventory):
+    """背包裡符合需求的數量（顯示用，不考慮其他需求會先扣掉的部分）。"""
+    return sum(n for i, n in inventory.items() if n > 0 and requirement_matches(match, i))
+
+
+def requirement_unfresh(match, inventory):
+    """作物需求：背包裡同作物、同突變但不是 100% 新鮮（過熟、被蟲咬）的數量，這些不能交任務。"""
+    m = match.split(":")
+    if m[0] != "crop":
+        return 0
+    total = 0
+    for i, n in inventory.items():
+        p = i.split(":")
+        if n > 0 and p[0] == "crop" and len(p) == 4 and m[1] in ("*", p[1]) and m[2] == p[2] and p[3] != "100":
+            total += n
+    return total
+
+
 def allocate(content, requirements, inventory):
     """inventory: {item_id: qty}。回傳 (是否足夠, 每項需求擁有的數量, 要扣的 {item_id: qty})。
     指定作物先扣，萬用需求最後扣，且從最便宜的開始。"""

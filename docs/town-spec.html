@@ -329,11 +329,11 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
     <div class="tbl"><table>
       <thead><tr><th>稀有度</th><th class="num">機率</th><th class="num">獎勵</th><th>期限</th><th>內容</th></tr></thead>
       <tbody>
-        <tr><td>⚪ 普通</td><td class="num">45%</td><td class="num">市價 ×1.5</td><td>24h</td><td class="wrap-ok">一般作物或初級加工品</td></tr>
-        <tr><td>🔵 稀有</td><td class="num">30%</td><td class="num">市價 ×2</td><td>24h</td><td class="wrap-ok">數量較多、長作物、組合，或任意金色作物 ×1</td></tr>
-        <tr><td>🟣 罕見</td><td class="num">19%</td><td class="num">市價 ×3</td><td>48h</td><td class="wrap-ok">長作物組合、指定金色作物、中級加工品</td></tr>
-        <tr><td>🟡 傳說</td><td class="num">4.5%</td><td class="num">市價 ×5</td><td>72h</td><td class="wrap-ok">彩虹作物、大量金色作物、高級加工品；出現與完成時發公告</td></tr>
-        <tr><td>🌈 神話</td><td class="num">1.5%</td><td class="num">市價 ×10</td><td>72h</td><td class="wrap-ok">大型組合；出現與完成時發公告</td></tr>
+        <tr><td>⚪ 普通</td><td class="num">45%</td><td class="num">市價 ×1.3</td><td>24h</td><td class="wrap-ok">一般作物或初級加工品</td></tr>
+        <tr><td>🔵 稀有</td><td class="num">30%</td><td class="num">市價 ×1.75</td><td>24h</td><td class="wrap-ok">數量較多、長作物、組合，或任意金色作物 ×1</td></tr>
+        <tr><td>🟣 罕見</td><td class="num">19%</td><td class="num">市價 ×2.25</td><td>24h</td><td class="wrap-ok">長作物組合、指定金色作物、中級加工品</td></tr>
+        <tr><td>🟡 傳說</td><td class="num">4.5%</td><td class="num">市價 ×3.25</td><td>24h</td><td class="wrap-ok">彩虹作物、大量金色作物、高級加工品；出現與完成時發公告</td></tr>
+        <tr><td>🌈 神話</td><td class="num">1.5%</td><td class="num">市價 ×4.5</td><td>24h</td><td class="wrap-ok">大型組合；出現與完成時發公告</td></tr>
       </tbody>
     </table></div>
     <ul>
@@ -406,7 +406,7 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
       <li>需求數量：作物 <b>20</b> 個、礦物 <b>20</b> 個、加工品 <b>3</b> 個。</li>
       <li>按一次捐 <b>1 個</b>，得 5 活躍點，一天前 10 次有點數；之後還能繼續捐，只是不給點數，貢獻照算。已經湊齊的那一項按鈕會停用。</li>
       <li>作物只收沒有突變的，品質最差的先用（過熟、被蟲咬過的也算數）；加工品任何品質都收，先用普通的。</li>
-      <li><b>貢獻度</b>＝捐出物品的基準價總和（過熟也算全價）。設施蓋好時，每個人拿到<b>自己的貢獻度 × 1.3 風幣</b>，並公告貢獻前 3 名。</li>
+      <li><b>貢獻度</b>＝捐出物品的基準價總和（過熟也算全價）。設施蓋好時公告貢獻前 3 名。v1.5.1 起 <code>reward_mult</code> = 0，<b>不發風幣</b>（> 0 時才依貢獻度 × reward_mult 發）。</li>
       <li>活動結束時還沒蓋好的那一座，直接照目前的貢獻發風幣，捐出去的東西一定有回報。結束公告會列出這期一共蓋了幾座。</li>
     </ul>
   </section>
@@ -434,7 +434,7 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
       <div><span class="k">工坊</span><span class="v">800 風幣解鎖、1→3 槽（風幣＋礦石）、一槽一份、過熟作物算全價、突變作物不用、品質 80/19/1%（×1/×1.5/×3）</span></div>
       <div><span class="k">貿易商</span><span class="v">只收購加工品；只有加工品有每日行情 ±20%（伺服器共用）；全賣保留任務需要量；完美品兩段確認</span></div>
       <div><span class="k">活躍系統</span><span class="v">v1.5。只在 <code>config.json</code> 的 <code>activity_guild_id</code> 開放；點數來源：簽到 20、幫澆水／除蟲每次 2（合計上限 20）、按讚每次 2（上限 10）、期間活動每次 5（上限 50），與風幣分開、每月 1 號歸零；獎品每人每天每項 1 次、無每月上限、每月 1 號自動補滿；兌換時記錄兌換者的伺服器暱稱（不填表、不查 Nexon API），按兩次確認，管理員手動發放；不做防小號（管理員監管）</span></div>
-      <div><span class="k">期間活動</span><span class="v">v1.5。只在活躍伺服器；每期 4 週、一期接一期不留空檔、用 <code>events.json</code> 排期程、沒有提前結束指令、不做活動成就。第一期公共設施：作物 20／礦物 20／加工品 3，每次捐 1 個，貢獻度 × 1.3 風幣，期末未完成的照貢獻結算</span></div>
+      <div><span class="k">期間活動</span><span class="v">v1.5。只在活躍伺服器；每期 4 週、一期接一期不留空檔、用 <code>events.json</code> 排期程、沒有提前結束指令、不做活動成就。第一期公共設施：作物 20／礦物 20／加工品 3，每次捐 1 個，v1.5.1 起不發風幣（reward_mult 0），期末未完成的照貢獻結算</span></div>
       <div><span class="k">公告</span><span class="v">管理員用 <code>/設定公告</code> 指定頻道；傳說以上任務的出現與完成、彩虹作物都發到那裡</span></div>
     </div>
   </section>
@@ -618,7 +618,7 @@ quest_loop（每分鐘）順便：
   開新的一座：從 buildings 抽名字，crop / ore / goods 池各抽 1 種，數量取 qty 範圍
   捐獻（BEGIN IMMEDIATE）：該項未湊齊 → 從背包扣 1 個（作物：非突變、pct 最低先；加工品：普通先）
         → 寫 event_donations(value = 基準價) → 該項 donated + 1 → _add_activity(kind="event")
-        → 三項都湊齊：status = done，依 Σvalue × 1.3 發風幣（ledger reason "facility"），同一 tx 開下一座
+        → 三項都湊齊：status = done，依 Σvalue × reward_mult 發風幣（0 時不發；ledger reason "facility"），同一 tx 開下一座
   settle：目前那座 open 的，依已捐的 Σvalue × 1.3 發風幣，status = settled；公告本期共完成幾座</pre>
     <ul>
       <li>捐的人搶最後一個名額時由 tx 決定，晚到的人回「這一項已經湊齊了」，物品不會被扣。</li>

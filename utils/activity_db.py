@@ -245,7 +245,8 @@ class ActivityDB:
         payouts = []
         for uid, name, value in self._contributions(conn, fac["id"]):
             gold = ev_svc.facility_reward(self.content, value)
-            self.town._add_gold(conn, g, uid, gold, "facility", now)
+            if gold > 0:   # reward_mult = 0 時不發風幣，只結算貢獻
+                self.town._add_gold(conn, g, uid, gold, "facility", now)
             payouts.append((uid, name, value, gold))
         conn.execute("UPDATE event_facilities SET status=?, completed_at=? WHERE id=?", (status, now, fac["id"]))
         return payouts

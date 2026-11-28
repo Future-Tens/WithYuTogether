@@ -2,11 +2,11 @@
     "slots": 6,
     "cooldown_minutes": 30,
     "rarities": {
-        "common":    { "name": "普通", "emoji": "⚪", "weight": 45,  "expire_hours": 24, "reward_mult": 1.5 },
-        "rare":      { "name": "稀有", "emoji": "🔵", "weight": 30,  "expire_hours": 24, "reward_mult": 2 },
-        "epic":      { "name": "罕見", "emoji": "🟣", "weight": 19, "expire_hours": 48, "reward_mult": 3 },
-        "legendary": { "name": "傳說", "emoji": "🟡", "weight": 4.5, "expire_hours": 72, "reward_mult": 5,  "announce": true },
-        "mythic":    { "name": "神話", "emoji": "🌈", "weight": 1.5, "expire_hours": 72, "reward_mult": 10, "announce": true }
+        "common":    { "name": "普通", "emoji": "⚪", "weight": 45,  "expire_hours": 24, "reward_mult": 1.3 },
+        "rare":      { "name": "稀有", "emoji": "🔵", "weight": 30,  "expire_hours": 24, "reward_mult": 1.75 },
+        "epic":      { "name": "罕見", "emoji": "🟣", "weight": 19, "expire_hours": 24, "reward_mult": 2.25 },
+        "legendary": { "name": "傳說", "emoji": "🟡", "weight": 4.5, "expire_hours": 24, "reward_mult": 3.25,  "announce": true },
+        "mythic":    { "name": "神話", "emoji": "🌈", "weight": 1.5, "expire_hours": 24, "reward_mult": 4.5, "announce": true }
     },
     "pools": {
         "common": [

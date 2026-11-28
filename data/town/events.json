@@ -5,7 +5,7 @@
     ],
     "facility": {
         "per_click": 1,
-        "reward_mult": 1.3,
+        "reward_mult": 0,
         "qty": { "crop": [20, 20], "ore": [20, 20], "goods": [3, 3] },
         "crop_pool": ["bokchoy", "carrot", "tomato", "corn", "pumpkin", "pineapple", "watermelon"],
         "ore_pool": ["stone", "copper", "iron", "goldore"],
