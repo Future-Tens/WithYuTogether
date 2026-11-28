@@ -5,11 +5,12 @@ import json
 import random
 import datetime
 import os
+from utils.runtime import data_path
 
 class TarotCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.records_path = "data/tarot_users.json"
+        self.records_path = data_path("tarot_users.json")
         self.cards_path = "data/tarot_cards.json"
 
     def load_tarot_cards(self):

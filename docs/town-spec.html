@@ -433,7 +433,7 @@ footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px
       <div><span class="k">私訊通知</span><span class="v">首頁三段切換（關／每塊／全部），預設關閉；過熟前 1 小時、礦坑挖完也通知；私訊失敗自動關閉並提醒</span></div>
       <div><span class="k">工坊</span><span class="v">800 風幣解鎖、1→3 槽（風幣＋礦石）、一槽一份、過熟作物算全價、突變作物不用、品質 80/19/1%（×1/×1.5/×3）</span></div>
       <div><span class="k">貿易商</span><span class="v">只收購加工品；只有加工品有每日行情 ±20%（伺服器共用）；全賣保留任務需要量；完美品兩段確認</span></div>
-      <div><span class="k">活躍系統</span><span class="v">v1.5。只在 <code>config.json</code> 的 <code>activity_guild_id</code> 開放；點數來源：簽到 20、幫澆水／除蟲每次 2（合計上限 20）、按讚每次 2（上限 10）、期間活動每次 5（上限 50），與風幣分開、每月 1 號歸零；獎品每人每天每項 1 次、無每月上限、每月 1 號自動補滿；兌換時記錄兌換者的伺服器暱稱（不填表、不查 Nexon API），按兩次確認，管理員手動發放；不做防小號（管理員監管）</span></div>
+      <div><span class="k">活躍系統</span><span class="v">v1.5。只在 <code>config.json</code> 的 <code>activity_guild_id</code> 列的伺服器開放（一個 ID 或陣列，各伺服器的點數、獎品、公共設施分開）；點數來源：簽到 20、幫澆水／除蟲每次 2（合計上限 20）、按讚每次 2（上限 10）、期間活動每次 5（上限 50），與風幣分開、每月 1 號歸零；獎品每人每天每項 1 次、無每月上限、每月 1 號自動補滿；兌換時記錄兌換者的伺服器暱稱（不填表、不查 Nexon API），按兩次確認，管理員手動發放；不做防小號（管理員監管）</span></div>
       <div><span class="k">期間活動</span><span class="v">v1.5。只在活躍伺服器；每期 4 週、一期接一期不留空檔、用 <code>events.json</code> 排期程、沒有提前結束指令、不做活動成就。第一期公共設施：作物 20／礦物 20／加工品 3，每次捐 1 個，v1.5.1 起不發風幣（reward_mult 0），期末未完成的照貢獻結算</span></div>
       <div><span class="k">公告</span><span class="v">管理員用 <code>/設定公告</code> 指定頻道；傳說以上任務的出現與完成、彩虹作物都發到那裡</span></div>
     </div>
@@ -581,7 +581,7 @@ market_pct(guild, day, recipe) = sha256("guild:YYYY-MM-DD:recipe") 前 8 bytes m
 收購價 = round(基準價 × 品質倍率 × (100 + pct) / 100)
 保留量 = Σ open 且未過期任務中 goods:&lt;配方&gt; 的數量；goods_sellable 依 普通 → 精緻 → 完美 扣保留量</pre>
     <h4>活躍系統（v1.5）</h4>
-<pre><span class="c">-- 只有 guild_id == config.activity_guild_id 時才給點；設定沒填就整個功能關閉</span>
+<pre><span class="c">-- 只有 guild_id 在 config.activity_guild_id 清單裡時才給點；設定沒填就整個功能關閉</span>
 加點：在原本動作的同一個 tx 裡呼叫 _add_activity(c, g, u, kind, now)
       kind ∈ checkin(20/20) · help(2/20，澆水＋除蟲共用) · like(2/10) · event(5/50)   <span class="c">-- 每次/每日上限，放 activity.json</span>
       month = 台灣時間 YYYY-MM，day = YYYY-MM-DD
@@ -602,7 +602,7 @@ market_pct(guild, day, recipe) = sha256("guild:YYYY-MM-DD:recipe") 前 8 bytes m
       <li><b>刪除獎品</b>是軟刪除（寫 <code>deleted_at</code>），活躍畫面不再顯示，但還沒發放的兌換紀錄照樣出現在 <code>/活躍紀錄</code>。</li>
       <li>活躍畫面最多顯示 10 個獎品（兩排按鈕），<code>/活躍獎品 新增</code> 超過時回錯誤。</li>
       <li>標成已發放時寫 <code>delivered_at</code>、<code>delivered_by</code>，再私訊玩家「你的〈獎品〉已經發放到〈兌換時的暱稱〉了」；私訊失敗不影響發放紀錄。</li>
-      <li><b>指令只註冊在活躍伺服器</b>：<code>/活躍</code>、<code>/活躍獎品</code>、<code>/活躍紀錄</code> 用 <code>tree.add_command(..., guild=Object(activity_guild_id))</code> 加入，cog 在 bot ready 後對那個伺服器 sync 一次。<code>main.py</code> 原本的全域 sync 不變。管理指令加 <code>default_permissions(manage_guild=True)</code>。</li>
+      <li><b>指令只註冊在活躍伺服器</b>：<code>/活躍</code>、<code>/活躍獎品</code>、<code>/活躍紀錄</code> 用 <code>tree.add_command(..., guild=Object(gid))</code> 加到每個活躍伺服器，cog 載入時對每個伺服器各 sync 一次。<code>main.py</code> 原本的全域 sync 不變。管理指令加 <code>default_permissions(manage_guild=True)</code>。</li>
       <li>第一次啟動時如果 <code>activity_prizes</code> 是空的，從 <code>activity.json</code> 的 <code>initial_prizes</code> 建立皇家美髮券與皇家整形券。</li>
     </ul>
     <h4>期間活動與公共設施（v1.5）</h4>
@@ -773,7 +773,7 @@ guild_settings.announce_channel   <span class="c">-- /設定公告；由 Databas
     { "name": "皇家整形券", "emoji": "🎭", "monthly_qty": 10, "cost": 300 }
   ]
 }
-<span class="c">// config.json 新增 "activity_guild_id": "&lt;伺服器 ID&gt;"（沒填 = 活躍系統與期間活動都關閉）</span>
+<span class="c">// config.json 新增 "activity_guild_id": "&lt;伺服器 ID&gt;" 或 ["&lt;ID1&gt;", "&lt;ID2&gt;"]（沒填 = 活躍系統與期間活動都關閉）</span>
 
 <span class="c">// events.json（v1.5）</span>
 {

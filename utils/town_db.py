@@ -64,7 +64,7 @@ EMPTY_PLOT = dict(crop_id=None, planted_at=None, ready_at=None, mutation=None, m
 class TownDB:
     def __init__(self, content, db_path=None):
         self.content = content
-        self.activity_guild = None  # 活躍系統開放的伺服器 id（字串）；None = 不給活躍點數
+        self.activity_guilds = frozenset()  # 活躍系統開放的伺服器 id（字串）；空 = 不給活躍點數
         if db_path is None:
             from utils.db_manager import DatabaseManager
             db_path = DatabaseManager().db_path
@@ -160,7 +160,7 @@ class TownDB:
 
     def _activity(self, conn, g, u, kind, now):
         """只有活躍伺服器才加活躍點數，回傳加了幾點。"""
-        if self.activity_guild is None or g != self.activity_guild or not svc.activity_open(self.content):
+        if g not in self.activity_guilds or not svc.activity_open(self.content):
             return 0
         return activity_db.add_points(conn, self.content, g, u, kind, now)
 

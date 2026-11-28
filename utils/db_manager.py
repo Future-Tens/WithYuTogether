@@ -2,6 +2,7 @@ import sqlite3
 import os
 import json
 from datetime import datetime
+from utils.runtime import data_path
 
 class DatabaseManager:
     _instance = None
@@ -12,10 +13,10 @@ class DatabaseManager:
             cls._instance._initialized = False
         return cls._instance
 
-    def __init__(cls, db_path="data/with_you_together.db"):
+    def __init__(cls, db_path=None):
         if cls._initialized:
             return
-        cls.db_path = db_path
+        cls.db_path = db_path or data_path("with_you_together.db")
         os.makedirs(os.path.dirname(cls.db_path), exist_ok=True)
         cls.init_db()
         cls._initialized = True

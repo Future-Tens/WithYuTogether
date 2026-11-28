@@ -43,14 +43,22 @@ GUIDE_URL = "https://future-tens.github.io/WithYuTogether/"
 PURPLE = discord.Color.from_rgb(155, 89, 182)
 
 
-def load_activity_guild(path="config.json"):
-    """config.json 的 activity_guild_id；沒填（或讀不到）就是 None，活躍系統與期間活動都關閉。"""
+def load_activity_guilds(path="config.json"):
+    """config.json 的 activity_guild_id：一個 id 或 id 的陣列，回傳 int 的 frozenset。
+    沒填（或讀不到）就是空集合，活躍系統與期間活動都關閉；認不得的值會略過。"""
     try:
         with open(path, "r", encoding="utf-8") as f:
-            gid = json.load(f).get("activity_guild_id")
-        return int(gid) if gid else None
-    except (OSError, ValueError, TypeError):
-        return None
+            raw = json.load(f).get("activity_guild_id")
+    except (OSError, ValueError):
+        return frozenset()
+    ids = set()
+    for gid in raw if isinstance(raw, list) else [raw]:
+        try:
+            if gid:
+                ids.add(int(gid))
+        except (ValueError, TypeError):
+            print(f"⚠️ config.json 的 activity_guild_id 有認不得的值：{gid!r}")
+    return frozenset(ids)
 
 
 def progress_bar(done, total, width=10):
@@ -134,11 +142,11 @@ class TownCog(commands.Cog):
         s = self.content.settings
         self.max_plots = s["start"]["plots"] + len(s["plots"])
         # 活躍系統與期間活動只在 config.json 指定的伺服器開放
-        self.activity_guild = load_activity_guild()
-        self.db.activity_guild = str(self.activity_guild) if self.activity_guild else None
+        self.activity_guilds = load_activity_guilds()
+        self.db.activity_guilds = frozenset(str(g) for g in self.activity_guilds)
         self.act = ActivityDB(self.db)
-        if self.activity_guild:
-            self.act.seed_prizes(self.activity_guild, int(time.time()))
+        for gid in self.activity_guilds:
+            self.act.seed_prizes(gid, int(time.time()))
 
     async def cog_load(self):
         self.bot.add_dynamic_items(TownButton, TownSelect, TownUserSelect)
@@ -158,8 +166,9 @@ class TownCog(commands.Cog):
         now = int(time.time())
         for gid in self.db.quest_guilds():
             await self._refresh_quests(self.bot.get_guild(int(gid)), int(gid), now)
-        if self.activity_guild and svc.activity_open(self.content):
-            await self._event_tick(self.bot.get_guild(self.activity_guild), self.activity_guild, now)
+        if svc.activity_open(self.content):
+            for gid in self.activity_guilds:
+                await self._event_tick(self.bot.get_guild(gid), gid, now)
 
     @quest_loop.before_loop
     async def _before_quest_loop(self):
@@ -629,7 +638,7 @@ class TownCog(commands.Cog):
         raise TownError("這個按鈕已經失效了，請重新輸入 `/小鎮`。")
 
     def _is_activity_guild(self, g):
-        return self.activity_guild is not None and int(g) == self.activity_guild
+        return int(g) in self.activity_guilds
 
     def _activity_action(self, action, g, owner, arg, now, name):
         """活躍系統與期間活動的按鈕。"""

@@ -1,5 +1,5 @@
 """活躍系統的指令：/活躍、/活躍獎品 新增｜刪除、/活躍紀錄。
-只註冊在 config.json 的 activity_guild_id 那個伺服器；活躍畫面本身由 TownCog 繪製（按鈕走小鎮那套 DynamicItem）。"""
+只註冊在 config.json 的 activity_guild_id 列的伺服器（可以填一個或陣列）；活躍畫面本身由 TownCog 繪製（按鈕走小鎮那套 DynamicItem）。"""
 import time
 import traceback
 
@@ -7,7 +7,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from cogs.town_cog import NO_PINGS, PURPLE, load_activity_guild
+from cogs.town_cog import NO_PINGS, PURPLE, load_activity_guilds
 from utils.town_service import TownError
 
 ADMIN = discord.Permissions(manage_guild=True)
@@ -16,7 +16,7 @@ ADMIN = discord.Permissions(manage_guild=True)
 class ActivityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.guild_id = load_activity_guild()
+        self.guild_ids = load_activity_guilds()
         self._commands = []
 
     @property
@@ -26,10 +26,9 @@ class ActivityCog(commands.Cog):
     # ---------- 註冊：只加在活躍伺服器 ----------
 
     async def cog_load(self):
-        if not self.guild_id:
+        if not self.guild_ids:
             print("ℹ️ config.json 沒有 activity_guild_id，活躍系統關閉")
             return
-        guild = discord.Object(self.guild_id)
         tree = self.bot.tree
 
         @app_commands.command(name="活躍", description="查看活躍點數、兌換楓之谷虛寶")
@@ -62,24 +61,26 @@ class ActivityCog(commands.Cog):
             await self.records(interaction)
 
         self._commands = [activity, prizes, records]
-        for cmd in self._commands:
-            tree.add_command(cmd, guild=guild)
-        try:
-            await tree.sync(guild=guild)
-            print(f"🚀 活躍系統指令已同步到伺服器 {self.guild_id}")
-        except discord.HTTPException as e:
-            print(f"❌ 活躍系統指令同步失敗（bot 在伺服器 {self.guild_id} 裡嗎？）: {e}")
+        for gid in self.guild_ids:
+            guild = discord.Object(gid)
+            for cmd in self._commands:
+                tree.add_command(cmd, guild=guild)
+            try:
+                await tree.sync(guild=guild)
+                print(f"🚀 活躍系統指令已同步到伺服器 {gid}")
+            except discord.HTTPException as e:
+                print(f"❌ 活躍系統指令同步失敗（bot 在伺服器 {gid} 裡嗎？）: {e}")
 
     async def cog_unload(self):
-        if self.guild_id:
+        for gid in self.guild_ids:
             for cmd in self._commands:
-                self.bot.tree.remove_command(cmd.name, guild=discord.Object(self.guild_id))
+                self.bot.tree.remove_command(cmd.name, guild=discord.Object(gid))
 
     # ---------- 共用 ----------
 
     async def _guard(self, interaction, admin=False):
         """確認是在活躍伺服器、TownCog 有載入；admin=True 時再確認管理伺服器權限。"""
-        if interaction.guild_id != self.guild_id or self.town is None:
+        if interaction.guild_id not in self.guild_ids or self.town is None:
             await interaction.response.send_message("這個伺服器沒有開放活躍系統。", ephemeral=True)
             return False
         if admin and not interaction.permissions.manage_guild:

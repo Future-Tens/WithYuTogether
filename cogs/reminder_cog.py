@@ -4,11 +4,12 @@ from discord.ext import commands, tasks
 import json
 import os
 import datetime
+from utils.runtime import data_path
 
 class ReminderCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.path = "data/reminders.json"
+        self.path = data_path("reminders.json")
         self.check_reminders.start()
 
     def load_data(self):
