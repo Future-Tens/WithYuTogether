@@ -7,5 +7,4 @@ __pycache__/
 img/*
 .venv
 *.db
-CLAUDE.md
 data/test/
