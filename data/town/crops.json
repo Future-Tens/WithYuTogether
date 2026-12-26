@@ -1,9 +1,33 @@
 {
-    "bokchoy": { "name": "小白菜", "emoji": "🥬", "grow_hours": 1, "seed_price": 10, "sell_price": 30,  "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
-    "carrot":  { "name": "胡蘿蔔", "emoji": "🥕", "grow_hours": 2, "seed_price": 20, "sell_price": 56,  "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
-    "tomato":  { "name": "番茄",   "emoji": "🍅", "grow_hours": 4, "seed_price": 40, "sell_price": 100, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
-    "corn":    { "name": "玉米",   "emoji": "🌽", "grow_hours": 6, "seed_price": 60, "sell_price": 138, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
-    "pumpkin": { "name": "南瓜",   "emoji": "🎃", "grow_hours": 8, "seed_price": 80, "sell_price": 176, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "bokchoy": { "name": "小白菜", "emoji": "🥬", "grow_hours": 1, "seed_price": 10, "sell_price": 30, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "carrot": { "name": "胡蘿蔔", "emoji": "🥕", "grow_hours": 2, "seed_price": 20, "sell_price": 56, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "tomato": { "name": "番茄", "emoji": "🍅", "grow_hours": 4, "seed_price": 40, "sell_price": 100, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "corn": { "name": "玉米", "emoji": "🌽", "grow_hours": 6, "seed_price": 60, "sell_price": 138, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "pumpkin": { "name": "南瓜", "emoji": "🎃", "grow_hours": 8, "seed_price": 80, "sell_price": 176, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
     "watermelon": { "name": "西瓜", "emoji": "🍉", "grow_hours": 12, "seed_price": 120, "sell_price": 250, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
-    "pineapple":  { "name": "鳳梨", "emoji": "🍍", "grow_hours": 24, "seed_price": 200, "sell_price": 440, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 }
+    "pineapple": { "name": "鳳梨", "emoji": "🍍", "grow_hours": 24, "seed_price": 200, "sell_price": 440, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+
+    "shrimp": { "name": "小蝦", "emoji": "🦐", "grow_hours": 0.5, "seed_price": 5, "sell_price": 15, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "carp": { "name": "鯉魚", "emoji": "🐟", "grow_hours": 1, "seed_price": 10, "sell_price": 30, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "crab": { "name": "螃蟹", "emoji": "🦀", "grow_hours": 2, "seed_price": 20, "sell_price": 56, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "squid": { "name": "魷魚", "emoji": "🦑", "grow_hours": 3, "seed_price": 30, "sell_price": 79, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "puffer": { "name": "河豚", "emoji": "🐡", "grow_hours": 5, "seed_price": 50, "sell_price": 120, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "lobster": { "name": "龍蝦", "emoji": "🦞", "grow_hours": 8, "seed_price": 80, "sell_price": 176, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "octopus": { "name": "章魚", "emoji": "🐙", "grow_hours": 12, "seed_price": 120, "sell_price": 250, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+
+    "egg": { "name": "雞蛋", "emoji": "🥚", "grow_hours": 2, "seed_price": 20, "sell_price": 56, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "milk": { "name": "牛奶", "emoji": "🥛", "grow_hours": 4, "seed_price": 40, "sell_price": 100, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "wool": { "name": "羊毛", "emoji": "🧶", "grow_hours": 6, "seed_price": 60, "sell_price": 138, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "honey": { "name": "蜂蜜", "emoji": "🍯", "grow_hours": 8, "seed_price": 80, "sell_price": 176, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "feather": { "name": "鵝毛", "emoji": "🪶", "grow_hours": 12, "seed_price": 120, "sell_price": 250, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "truffle": { "name": "松露", "emoji": "🍄", "grow_hours": 18, "seed_price": 160, "sell_price": 347, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "peacock": { "name": "孔雀羽", "emoji": "🦚", "grow_hours": 24, "seed_price": 200, "sell_price": 440, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+
+    "stone": { "name": "石頭", "emoji": "🪨", "grow_hours": 1, "seed_price": 10, "sell_price": 30, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "copper": { "name": "銅礦", "emoji": "🟠", "grow_hours": 3, "seed_price": 30, "sell_price": 79, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "iron": { "name": "鐵礦", "emoji": "⚙️", "grow_hours": 6, "seed_price": 60, "sell_price": 138, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "goldore": { "name": "金礦", "emoji": "🟡", "grow_hours": 8, "seed_price": 80, "sell_price": 176, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "gem": { "name": "寶石", "emoji": "💎", "grow_hours": 12, "seed_price": 120, "sell_price": 250, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "mithril": { "name": "秘銀", "emoji": "🔷", "grow_hours": 16, "seed_price": 145, "sell_price": 313, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 },
+    "starstone": { "name": "星辰石", "emoji": "🌠", "grow_hours": 24, "seed_price": 200, "sell_price": 440, "yield": 1, "pest_chance": 0.3, "pest_window": 0.8 }
 }

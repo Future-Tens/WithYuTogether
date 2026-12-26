@@ -1,4 +1,7 @@
-"""小鎮遊戲規則：擲骰、作物狀態、計價。不碰 Discord、不碰 DB。"""
+"""小鎮遊戲規則：擲骰、產物狀態、計價、職業。不碰 Discord、不碰 DB。
+
+四種職業（農夫、漁夫、牧場主、礦工）共用同一套「放進格子 → 等待 → 收成」的規則，
+程式裡沿用 crop / plot / plant / harvest 這些名稱；畫面用詞由 jobs.json 的 words 決定。"""
 import hashlib
 import json
 import os
@@ -11,6 +14,8 @@ HOUR = 3600
 
 # 作物狀態
 GROWING, FRESH, OVERRIPE, WITHERED = "growing", "fresh", "overripe", "withered"
+
+DEFAULT_JOB = "farmer"  # 還沒選職業（job 是 NULL）的玩家當作農夫
 
 
 class TownError(Exception):
@@ -27,14 +32,39 @@ class Content:
 
         self.crops = load("crops.json")
         self.mutations = load("mutations.json")
-        self.ores = load("ores.json")
-        self.mines = load("mines.json")
         self.settings = load("settings.json")
         self.quests = load("quests.json")
         self.achievements = load("achievements.json")
         self.workshop = load("workshop.json")
         self.activity = load("activity.json")
         self.events = load("events.json")
+        self.festivals = load("festivals.json")
+        self.jobs = load("jobs.json")["jobs"]
+        self.job_change = load("jobs.json")["change"]
+        self.crop_job = {c: j for j, info in self.jobs.items() for c in info["products"]}
+        self.recipe_job = {r: j for j, info in self.jobs.items() for r in info["recipes"]}
+        self._check_jobs()
+
+    def _check_jobs(self):
+        """內容有錯就直接停止載入，不要等玩家按到才壞。"""
+        def need(ok, msg):
+            if not ok:
+                raise ValueError(f"data/town 內容錯誤：{msg}")
+        recipes = self.workshop["recipes"]
+        products = [c for info in self.jobs.values() for c in info["products"]]
+        made = [r for info in self.jobs.values() for r in info["recipes"]]
+        need(DEFAULT_JOB in self.jobs, f"jobs.json 沒有 {DEFAULT_JOB}")
+        need(sorted(products) == sorted(self.crops), "每種產物必須剛好屬於一個職業")
+        need(sorted(made) == sorted(r for r, v in recipes.items() if not v.get("retired")), "每種配方必須剛好屬於一個職業")
+        base = self.jobs[DEFAULT_JOB]
+        for job, info in self.jobs.items():
+            need(len(info["products"]) == len(base["products"]) and len(info["recipes"]) == len(base["recipes"]),
+                 f"{job} 的產物或配方數量跟其他職業不同（任務池用編號對應）")
+            need(set(info["words"]) == set(base["words"]), f"{job} 的 words 跟其他職業不一致")
+            for rid in info["recipes"]:
+                for inp in recipes[rid]["inputs"]:
+                    kind, cid = inp.split(":")
+                    need(kind == "crop" and self.crop_job.get(cid) == job, f"配方 {rid} 用了別的職業的材料 {inp}")
 
 
 # ==========================================
@@ -77,6 +107,58 @@ def week_start(now):
 
 
 # ==========================================
+# 🏛️ 職業
+# ==========================================
+
+def player_job(player):
+    return player["job"] or DEFAULT_JOB
+
+
+def words(content, job):
+    """這個職業的畫面用詞（jobs.json 的 words）。"""
+    return content.jobs[job]["words"]
+
+
+def job_label(content, job):
+    return f"{content.jobs[job]['emoji']}{content.jobs[job]['name']}"
+
+
+def job_crops(content, job):
+    """{crop_id: crop}，照 jobs.json 的順序。"""
+    return {c: content.crops[c] for c in content.jobs[job]["products"]}
+
+
+def job_recipes(content, job):
+    return {r: content.workshop["recipes"][r] for r in content.jobs[job]["recipes"]}
+
+
+def is_newcomer(player, plots):
+    """第一次開小鎮、還沒玩過的人：要先選職業。"""
+    return player["job"] is None and not player["total_harvest"] and not plots
+
+
+def job_cooldown_end(content, player):
+    """下次可以付費轉職的時間；沒有付費轉職過回傳 0。"""
+    if player["job_changed_at"] is None:
+        return 0
+    return player["job_changed_at"] + int(content.job_change["cooldown_days"] * 86400)
+
+
+def job_blockers(content, player, plots, now):
+    """現在不能換職業的原因（不含「選了同一個職業」）。第一次選擇免費，只看格子。"""
+    out = []
+    if player["job"] is not None:
+        end = job_cooldown_end(content, player)
+        if now < end:
+            out.append(f"冷卻中，<t:{end}:R> 才能再轉職")
+    if plots:
+        out.append(f"第 {'、'.join(str(s) for s in sorted(plots))} 格還有東西，要先清空")
+    if player["job"] is not None and player["gold"] < content.job_change["price"]:
+        out.append(f"風幣不夠，還差 {content.job_change['price'] - player['gold']:,}")
+    return out
+
+
+# ==========================================
 # 🌱 作物
 # ==========================================
 
@@ -91,30 +173,36 @@ def _weighted(rng, pairs):
     return pairs[-1][0]
 
 
-def roll_mutation(content, rng=random):
-    return _weighted(rng, [(k, m["weight"]) for k, m in content.mutations.items()])
+def roll_mutation(content, rng=random, mult=1):
+    """mult：變異機率的倍率（流星雨）；多出來的機率從 normal 扣。"""
+    weights = {k: m["weight"] * (1 if k == "normal" else mult) for k, m in content.mutations.items()}
+    weights["normal"] -= sum(weights.values()) - sum(m["weight"] for m in content.mutations.values())
+    return _weighted(rng, list(weights.items()))
 
 
 def better_mutation(content, a, b):
     return a if content.mutations[a]["rank"] >= content.mutations[b]["rank"] else b
 
 
-def roll_planting(content, crop_id, now, rng=random):
-    """種下時一次決定所有隨機結果。"""
+def roll_planting(content, crop_id, now, rng=random, active=()):
+    """種下時一次決定所有隨機結果。active 是進行中的慶典（流星雨、螢火蟲之夜在這裡生效）。"""
+    mult = mutation_mult(content, active)
+    firefly = "firefly" in active
     crop = content.crops[crop_id]
     grow = int(crop["grow_hours"] * HOUR)
     pest_at = None
-    if rng.random() < crop["pest_chance"]:
+    if not firefly and rng.random() < crop["pest_chance"]:
         pest_at = now + rng.randint(0, int(grow * crop["pest_window"]))
     return {
         "crop_id": crop_id,
         "planted_at": now,
         "ready_at": now + grow,
-        "mutation": roll_mutation(content, rng),
-        "mutation_alt": roll_mutation(content, rng),
+        "mutation": roll_mutation(content, rng, mult),
+        "mutation_alt": roll_mutation(content, rng, mult),
         "pest_at": pest_at,
         "pest_cleared": 0,
         "watered_by": None,
+        "fresh_mult": content.festivals["festivals"]["firefly"]["fresh_mult"] if firefly else 1,
     }
 
 
@@ -141,12 +229,13 @@ def plot_state(content, plot, now):
     crop = content.crops[plot["crop_id"]]
     grace = grace_seconds(content, crop)
     ready = plot["ready_at"]
+    overripe = ready + grace * (plot.get("fresh_mult") or 1)   # 螢火蟲之夜種的保持新鮮比較久
     if now < ready:
         return GROWING, ready
-    if now < ready + grace:
-        return FRESH, ready + grace
-    if now < ready + 2 * grace:
-        return OVERRIPE, ready + 2 * grace
+    if now < overripe:
+        return FRESH, overripe
+    if now < overripe + grace:
+        return OVERRIPE, overripe + grace
     return WITHERED, None
 
 
@@ -154,10 +243,10 @@ NOTIFY_MODES = ["off", "each", "all"]  # 通知按鈕依序切換
 NOTIFY_READY, NOTIFY_WARN = 1, 2       # town_plots.notified 的位元
 
 
-def notify_events(content, mode, plots, mining, now):
+def notify_events(content, mode, plots, now):
     """找出該私訊的事件。plots 是 {slot: plot}（只含有種東西的田），plot["notified"] 是已通知的位元。
-    回傳 {"ready": [slot...], "all_ready": bool, "warn": [(slot, 過熟時間)...], "mine": bool, "flags": {slot: 新位元}}。
-    mode="all" 時要所有種了作物（未枯萎）的田都成熟才通知成熟；快過熟與礦坑兩種模式都會通知。"""
+    回傳 {"ready": [slot...], "all_ready": bool, "warn": [(slot, 過熟時間)...], "flags": {slot: 新位元}}。
+    mode="all" 時要所有種了作物（未枯萎）的田都成熟才通知成熟；快過熟兩種模式都會通知。"""
     warn_secs = content.settings["notify"]["overripe_warn_minutes"] * 60
     ready, grown, warn, flags, all_grown, alive = [], [], [], {}, True, 0
     for s, p in sorted(plots.items()):
@@ -185,8 +274,7 @@ def notify_events(content, mode, plots, mining, now):
         ready = grown if all_grown and ready else []
     for s in ready:
         flags[s] |= NOTIFY_READY
-    mine = bool(mining and not mining.get("notified") and now >= mining["ready_at"])
-    return {"ready": ready, "all_ready": mode == "all" and bool(ready), "warn": warn, "mine": mine,
+    return {"ready": ready, "all_ready": mode == "all" and bool(ready), "warn": warn,
             "flags": {s: f for s, f in flags.items() if f != (plots[s].get("notified") or 0)}}
 
 
@@ -216,6 +304,28 @@ def harvest_result(content, plot, now):
 
 
 # ==========================================
+# 🎆 全服慶典
+# ==========================================
+# active = {慶典 id: 結束時間}，只含進行中的（TownDB._festivals）。
+
+def mutation_mult(content, active):
+    return content.festivals["festivals"]["meteor"]["mutation_mult"] if "meteor" in active else 1
+
+
+def festival_extra(content, active, tier, rng=random):
+    """豐收祭：這次收成多收幾個（0 或 1）。"""
+    if "harvest" not in active:
+        return 0
+    return 1 if rng.random() < content.festivals["festivals"]["harvest"]["extra_chance"][str(tier)] else 0
+
+
+def festival_end(content, festival, ends_at, now):
+    """再施放一次之後的結束時間；會超過天數上限時回傳 None。"""
+    end = max(ends_at or 0, now) + content.festivals["festivals"][festival]["days"] * 24 * HOUR
+    return end if end <= now + content.festivals["max_days"] * 24 * HOUR else None
+
+
+# ==========================================
 # 🎒 物品
 # ==========================================
 
@@ -233,79 +343,30 @@ def item_info(content, item_id):
             name += f"（{pct}%）"
         price = crop["sell_price"] * m["price_mult"] * int(pct) // 100
         return {"name": name, "emoji": crop["emoji"], "price": price}
-    if parts[0] == "ore":
-        ore = content.ores[parts[1]]
-        return {"name": ore["name"], "emoji": ore["emoji"], "price": ore["sell_price"]}
     if parts[0] == "goods":
         # 加工品的 price 是不含行情的基準價（任務獎勵用這個）；貿易商收購價另外乘上當天行情
         _, rid, q = parts
         r, qual = content.workshop["recipes"][rid], content.workshop["qualities"][q]
         name = f"{qual['emoji']}{qual['name']}{r['name']}" if q != "normal" else r["name"]
         return {"name": name, "emoji": r["emoji"], "price": goods_base_price(content, rid, q)}
+    if parts[0] == "packet":  # 活動的紅包：不能賣，只能打開
+        m = content.mutations[parts[2]]
+        return {"name": f"{m['emoji']}{m['label']}紅包", "emoji": "🧧", "price": 0}
     raise KeyError(item_id)
 
 
-def rare_ores(content):
-    """在任何礦坑被標成 rare 的礦物（金礦、寶石、秘銀、星辰石）。"""
-    return {e["item"] for trip in content.mines.values() for e in trip["loot"] if e.get("rare")}
-
-
-def is_rare_item(content, item_id):
-    """稀有物品：有變異的作物（金色、巨大、彩虹），或稀有礦物。一鍵賣出時會保留。"""
-    parts = item_id.split(":")
-    if parts[0] == "crop":
-        return parts[2] != "normal"
-    if parts[0] == "goods":
-        return parts[2] != "normal"
-    return parts[1] in rare_ores(content)
+def is_rare_item(item_id):
+    """稀有物品：有變異的產物（金色、巨大、彩虹）或高品質加工品。一鍵賣出時會保留。"""
+    return item_id.split(":")[2] != "normal"
 
 
 # ==========================================
-# ⛏️ 礦坑
+# 🛠️ 工具
 # ==========================================
-
-def pickaxe(content, level):
-    return next(p for p in content.settings["pickaxe"] if p["level"] == level)
-
+# 每種職業叫不同名字（鋤頭、釣竿…），等級都存在 town_players.pickaxe_lv，用來解鎖配方。
 
 def next_pickaxe(content, level):
     return next((p for p in content.settings["pickaxe"] if p["level"] == level + 1), None)
-
-
-def mine_duration(content, trip_id, pickaxe_lv):
-    return int(content.mines[trip_id]["hours"] * HOUR * pickaxe(content, pickaxe_lv)["time_mult"])
-
-
-def trip_min_pickaxe(content, trip_id):
-    """這條路線需要的十字鎬等級。"""
-    return content.mines[trip_id].get("min_pickaxe", 1)
-
-
-def ore_min_pickaxe(content):
-    """有等級限制的礦物：{ore_id: 最低十字鎬等級}（取所有路線中最低的要求）。"""
-    need = {}
-    for trip in content.mines.values():
-        for e in trip["loot"]:
-            lv = max(e.get("min_pickaxe", 1), trip.get("min_pickaxe", 1))
-            need[e["item"]] = min(need.get(e["item"], lv), lv)
-    return {k: v for k, v in need.items() if v > 1}
-
-
-def roll_mine_loot(content, trip_id, pickaxe_lv, rng=random):
-    """回傳 ({item_id: 數量}, 寶箱風幣)。十字鎬等級不夠的礦物不會出現。"""
-    trip = content.mines[trip_id]
-    rare_mult = pickaxe(content, pickaxe_lv)["rare_mult"]
-    pairs = [(e["item"], e["weight"] * (rare_mult if e.get("rare") else 1))
-             for e in trip["loot"] if e.get("min_pickaxe", 1) <= pickaxe_lv]
-    loot, chest_gold = {}, 0
-    chest = content.settings["chest"]
-    for _ in range(trip["rolls"]):
-        if rng.random() < trip["chest_chance"]:
-            chest_gold += rng.randint(chest["min"], chest["max"])
-            continue
-        item = f"ore:{_weighted(rng, pairs)}"
-        loot[item] = loot.get(item, 0) + 1
-    return loot, chest_gold
 
 
 # ==========================================
@@ -359,15 +420,10 @@ def roll_quality(content, rng=random):
 
 def recipe_input_items(content, recipe_id, inventory):
     """配方要扣的物品：{item_id: qty}，或材料不夠時回傳 (None, 缺少清單 [(input, 缺幾個)])。
-    作物只用沒有突變的（任何新鮮度都算全價），從品質最差（百分比最低）的開始用；礦物就是 ore:<id>。"""
+    只用沒有突變的產物（任何新鮮度都算全價），從品質最差（百分比最低）的開始用。"""
     take, missing = {}, []
     for inp, need in content.workshop["recipes"][recipe_id]["inputs"].items():
-        kind, iid = inp.split(":")
-        if kind == "ore":
-            cands = [f"ore:{iid}"]
-        else:
-            cands = sorted((i for i in inventory if i.startswith(f"crop:{iid}:normal:")),
-                           key=lambda i: int(i.split(":")[3]))
+        cands = sorted((i for i in inventory if i.startswith(f"{inp}:normal:")), key=lambda i: int(i.split(":")[3]))
         left = need
         for i in cands:
             n = min(left, inventory.get(i, 0) - take.get(i, 0))
@@ -381,17 +437,13 @@ def recipe_input_items(content, recipe_id, inventory):
     return (take, []) if not missing else (None, missing)
 
 
-def input_have(content, inp, inventory):
+def input_have(inp, inventory):
     """背包裡有多少可以當作這項材料的東西。"""
-    kind, iid = inp.split(":")
-    if kind == "ore":
-        return inventory.get(inp, 0)
-    return sum(q for i, q in inventory.items() if i.startswith(f"crop:{iid}:normal:"))
+    return sum(q for i, q in inventory.items() if i.startswith(f"{inp}:normal:"))
 
 
 def input_info(content, inp):
-    kind, iid = inp.split(":")
-    src = content.ores[iid] if kind == "ore" else content.crops[iid]
+    src = content.crops[inp.split(":")[1]]
     return {"name": src["name"], "emoji": src["emoji"]}
 
 
@@ -440,48 +492,71 @@ def goods_sellable(content, recipe_id, inventory, reserve):
 # ==========================================
 # 📜 任務牆
 # ==========================================
-# 需求的 match 格式：ore:<id>、crop:<crop>:<mutation>、crop:*:<mutation>（任意作物）、goods:<配方>（任何品質）。
+# 需求的 match 格式：crop:<crop>:<mutation>、crop:*<職業>:<mutation>（該職業的任意產物）、goods:<配方>（任何品質）。
+# quests.json 的任務池四種職業共用：crop:@3:... 是該職業的第 3 種產物，goods:@1 是第 1 種配方，crop:*:... 是任意產物；
+# 抽到時由 resolve_match 換成真正的 id 再存進資料庫。改版前存下來的 crop:*:... 都是農夫的。
 # 作物只收 100% 新鮮的（過熟、有蟲的不算）。加工品先交普通的（allocate 從便宜的開始扣）。
 
-def requirement_info(content, match):
-    """回傳 {name, emoji, price}；萬用作物的 price 取最便宜的那種。"""
+def resolve_match(content, match, job):
+    """把任務池的編號換成這個職業的產物或配方。"""
     parts = match.split(":")
-    if parts[0] == "ore":
-        return item_info(content, match)
+    if parts[1] == "*":
+        parts[1] = f"*{job}"
+    elif parts[1].startswith("@"):
+        ids = content.jobs[job]["products" if parts[0] == "crop" else "recipes"]
+        parts[1] = ids[int(parts[1][1:]) - 1]
+    return ":".join(parts)
+
+
+def _wild_job(token):
+    """'*fisher' → 'fisher'；舊格式的 '*' → 農夫。"""
+    return token[1:] or DEFAULT_JOB
+
+
+def requirement_info(content, match):
+    """回傳 {name, emoji, price}；任意產物的 price 取該職業最便宜的那種。"""
+    parts = match.split(":")
     if parts[0] == "goods":
         return item_info(content, f"{match}:normal")
     _, crop_id, mut = parts
-    if crop_id != "*":
+    if not crop_id.startswith("*"):
         return item_info(content, f"crop:{crop_id}:{mut}:100")
-    m = content.mutations[mut]
-    price = min(item_info(content, f"crop:{c}:{mut}:100")["price"] for c in content.crops)
-    return {"name": f"任意{m['emoji']}{m['label']}作物", "emoji": "🌾", "price": price}
+    job = _wild_job(crop_id)
+    m, info = content.mutations[mut], content.jobs[job]
+    price = min(item_info(content, f"crop:{c}:{mut}:100")["price"] for c in info["products"])
+    return {"name": f"任意{m['emoji']}{m['label']}{info['words']['product']}", "emoji": info["emoji"], "price": price}
 
 
-def requirement_matches(match, item_id):
-    if match.startswith("ore:"):
-        return item_id == match
+def _crop_fits(content, token, crop_id):
+    """需求的產物欄位（id 或 *職業）是否包含這種產物。"""
+    if token.startswith("*"):
+        return content.crop_job[crop_id] == _wild_job(token)
+    return token == crop_id
+
+
+def requirement_matches(content, match, item_id):
     m, i = match.split(":"), item_id.split(":")
+    if m[0] != i[0]:
+        return False
     if m[0] == "goods":
-        return i[0] == "goods" and i[1] == m[1]
-    return (i[0] == "crop" and len(i) == 4 and m[1] in ("*", i[1])
-            and m[2] == i[2] and i[3] == "100")
+        return i[1] == m[1]
+    return _crop_fits(content, m[1], i[1]) and m[2] == i[2] and i[3] == "100"
 
 
-def requirement_owned(match, inventory):
+def requirement_owned(content, match, inventory):
     """背包裡符合需求的數量（顯示用，不考慮其他需求會先扣掉的部分）。"""
-    return sum(n for i, n in inventory.items() if n > 0 and requirement_matches(match, i))
+    return sum(n for i, n in inventory.items() if n > 0 and requirement_matches(content, match, i))
 
 
-def requirement_unfresh(match, inventory):
-    """作物需求：背包裡同作物、同突變但不是 100% 新鮮（過熟、被蟲咬）的數量，這些不能交任務。"""
+def requirement_unfresh(content, match, inventory):
+    """產物需求：背包裡同產物、同突變但不是 100% 新鮮的數量，這些不能交任務。"""
     m = match.split(":")
     if m[0] != "crop":
         return 0
     total = 0
     for i, n in inventory.items():
         p = i.split(":")
-        if n > 0 and p[0] == "crop" and len(p) == 4 and m[1] in ("*", p[1]) and m[2] == p[2] and p[3] != "100":
+        if n > 0 and p[0] == "crop" and _crop_fits(content, m[1], p[1]) and m[2] == p[2] and p[3] != "100":
             total += n
     return total
 
@@ -494,7 +569,7 @@ def allocate(content, requirements, inventory):
     order = sorted(range(len(requirements)), key=lambda k: "*" in requirements[k]["match"])
     for k in order:
         req = requirements[k]
-        items = sorted((i for i in left if left[i] > 0 and requirement_matches(req["match"], i)),
+        items = sorted((i for i in left if left[i] > 0 and requirement_matches(content, req["match"], i)),
                        key=lambda i: item_info(content, i)["price"])
         need = req["qty"]
         for i in items:
@@ -509,14 +584,15 @@ def allocate(content, requirements, inventory):
     return ok, have, take
 
 
-def roll_quest(content, now, rng=random):
-    """抽稀有度、需求與獎勵。回傳 {rarity, requirements, reward, created_at, expires_at}。"""
+def roll_quest(content, job, now, rng=random):
+    """替某個職業抽稀有度、需求與獎勵。回傳 {rarity, requirements, reward, created_at, expires_at}。"""
     q = content.quests
     rarity = _weighted(rng, [(k, r["weight"]) for k, r in q["rarities"].items()])
     template = rng.choice(q["pools"][rarity])
     merged = {}
     for spec in template:
         match = spec["match"] if isinstance(spec["match"], str) else rng.choice(spec["match"])
+        match = resolve_match(content, match, job)
         merged[match] = merged.get(match, 0) + rng.randint(*spec["qty"])
     requirements = [{"match": m, "qty": n} for m, n in merged.items()]
     value = sum(requirement_info(content, r["match"])["price"] * r["qty"] for r in requirements)
@@ -545,10 +621,10 @@ def quest_cooldown(content):
 
 
 def earned_achievements(content, stats):
-    """stats: {統計名稱: 數值}。回傳已達成的成就 id。"""
-    return [aid for aid, a in content.achievements.items() if stats.get(a["stat"], 0) >= a["count"]]
+    """stats: {統計名稱: 數值}。回傳已達成的成就 id（停發的 retired 成就不算）。"""
+    return [aid for aid, a in content.achievements.items() if not a.get("retired") and stats.get(a["stat"], 0) >= a["count"]]
 
 
 def activity_open(content):
-    """activity.json 的 open：false 時活躍系統與期間活動都是「準備中」（不給點、不開活動、按鈕停用）。"""
+    """activity.json 的 open：false 時活躍系統是「準備中」（不給點、按鈕停用）；給活躍點數的期間活動（公共設施）也不開。"""
     return bool(content.activity.get("open", True))

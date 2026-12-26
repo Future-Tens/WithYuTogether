@@ -5,6 +5,7 @@ import random
 
 from utils import event_service as ev_svc
 from utils import town_service as svc
+from utils.redpacket_db import RedpacketDB
 from utils.town_service import TownError
 
 SCHEMA = [
@@ -82,6 +83,7 @@ class ActivityDB:
         self.content = town.content
         with town.tx() as conn:
             create_tables(conn)
+        self.redpacket = RedpacketDB(town)
 
     # ==========================================
     # 🎁 活躍點數與獎品
@@ -267,7 +269,7 @@ class ActivityDB:
                 "inventory": inv, "event_points": row["points"] if row else 0}
 
     def donate(self, guild_id, user_id, event, slot, now, rng=random):
-        """捐一次（per_click 個）給目前的設施。三項都湊齊就發風幣並開下一座。
+        """捐一次（per_click 個）給目前的設施。需求都湊齊就發風幣並開下一座。
         回傳 {item_id, qty, value, points, building, completed: None 或 {building, payouts, next}}。"""
         g, u = str(guild_id), str(user_id)
         per_click = self.content.events["facility"]["per_click"]
@@ -290,7 +292,7 @@ class ActivityDB:
                 if not left:
                     break
             if left:
-                extra = "（有突變的作物不能捐）" if slot == "crop" else ""
+                extra = "（過熟和突變的產物不能捐）" if req["match"].startswith("crop:") else ""
                 raise TownError(f"背包裡沒有可以捐的{label['emoji']}{label['name']}{extra}。")
             self.town._take_items(conn, g, u, take)
             value = 0
@@ -313,7 +315,8 @@ class ActivityDB:
 
     def event_tick(self, guild_id, now):
         """每分鐘呼叫一次：活動剛開始就記下來，已結束的活動結算。
-        回傳 {"started": [event...], "settled": [{event, built, building, payouts}]}，給呼叫端發公告。"""
+        回傳 {"started": [event...], "settled": [{event, built, building, payouts}]}，給呼叫端發公告；
+        紅包活動的 settled 是 {event, top}。"""
         g = str(guild_id)
         out = {"started": [], "settled": []}
         cur = ev_svc.current_event(self.content, now)
@@ -324,7 +327,9 @@ class ActivityDB:
                 out["started"].append(cur)
             for eid in ev_svc.ended_events(self.content, now):
                 run = conn.execute("SELECT * FROM event_runs WHERE guild_id=? AND event_id=?", (g, eid)).fetchone()
-                has_fac = conn.execute("SELECT 1 FROM event_facilities WHERE guild_id=? AND event_id=? LIMIT 1",
+                ev = ev_svc.event_by_id(self.content, eid)
+                table = "event_redpacket" if ev["type"] == "redpacket" else "event_facilities"
+                has_fac = conn.execute(f"SELECT 1 FROM {table} WHERE guild_id=? AND event_id=? LIMIT 1",
                                        (g, eid)).fetchone()
                 if (run and run["settled_at"] is not None) or (not run and not has_fac):
                     continue
@@ -333,7 +338,10 @@ class ActivityDB:
                 else:
                     conn.execute("INSERT INTO event_runs (guild_id, event_id, started_at, settled_at) VALUES (?,?,?,?)",
                                  (g, eid, now, now))
-                settled = {"event": ev_svc.event_by_id(self.content, eid), "building": None, "payouts": []}
+                if ev["type"] == "redpacket":
+                    out["settled"].append({"event": ev, "top": self.redpacket.settle(conn, g, ev, now)})
+                    continue
+                settled = {"event": ev, "building": None, "payouts": []}
                 row = conn.execute("SELECT * FROM event_facilities WHERE guild_id=? AND event_id=? AND status='open'",
                                    (g, eid)).fetchone()
                 if row:

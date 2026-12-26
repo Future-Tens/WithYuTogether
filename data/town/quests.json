@@ -1,6 +1,6 @@
 {
     "slots": 6,
-    "cooldown_minutes": 30,
+    "cooldown_minutes": 5,
     "rarities": {
         "common":    { "name": "普通", "emoji": "⚪", "weight": 45,  "expire_hours": 24, "reward_mult": 1.3 },
         "rare":      { "name": "稀有", "emoji": "🔵", "weight": 30,  "expire_hours": 24, "reward_mult": 1.75 },
@@ -10,40 +10,40 @@
     },
     "pools": {
         "common": [
-            [ { "match": "crop:bokchoy:normal", "qty": [4, 8] } ],
-            [ { "match": "crop:carrot:normal",  "qty": [3, 6] } ],
-            [ { "match": "crop:tomato:normal",  "qty": [2, 4] } ],
-            [ { "match": "crop:corn:normal",    "qty": [2, 3] } ],
-            [ { "match": ["goods:pickle", "goods:ketchup"], "qty": [1, 2] } ]
+            [ { "match": "crop:@1:normal", "qty": [4, 8] } ],
+            [ { "match": "crop:@2:normal",  "qty": [3, 6] } ],
+            [ { "match": "crop:@3:normal",  "qty": [2, 4] } ],
+            [ { "match": "crop:@4:normal",    "qty": [2, 3] } ],
+            [ { "match": ["goods:@1", "goods:@2"], "qty": [1, 2] } ]
         ],
         "rare": [
-            [ { "match": "crop:pumpkin:normal",    "qty": [2, 4] } ],
-            [ { "match": "crop:watermelon:normal", "qty": [1, 2] } ],
-            [ { "match": "crop:tomato:normal", "qty": [3, 5] } ],
-            [ { "match": "crop:corn:normal",   "qty": [2, 4] } ],
-            [ { "match": "crop:bokchoy:normal", "qty": [6, 10] }, { "match": "crop:carrot:normal", "qty": [4, 6] } ],
+            [ { "match": "crop:@5:normal",    "qty": [2, 4] } ],
+            [ { "match": "crop:@6:normal", "qty": [1, 2] } ],
+            [ { "match": "crop:@3:normal", "qty": [3, 5] } ],
+            [ { "match": "crop:@4:normal",   "qty": [2, 4] } ],
+            [ { "match": "crop:@1:normal", "qty": [6, 10] }, { "match": "crop:@2:normal", "qty": [4, 6] } ],
             [ { "match": "crop:*:gold", "qty": [1, 1] } ],
-            [ { "match": ["goods:pickle", "goods:ketchup"], "qty": [2, 3] } ],
-            [ { "match": ["goods:corncan", "goods:pie"], "qty": [1, 1] } ]
+            [ { "match": ["goods:@1", "goods:@2"], "qty": [2, 3] } ],
+            [ { "match": ["goods:@3", "goods:@4"], "qty": [1, 1] } ]
         ],
         "epic": [
-            [ { "match": "crop:pineapple:normal", "qty": [1, 2] }, { "match": "crop:watermelon:normal", "qty": [1, 2] } ],
+            [ { "match": "crop:@7:normal", "qty": [1, 2] }, { "match": "crop:@6:normal", "qty": [1, 2] } ],
             [ { "match": "crop:*:gold", "qty": [2, 3] } ],
-            [ { "match": ["crop:tomato:gold", "crop:corn:gold", "crop:pumpkin:gold"], "qty": [1, 1] } ],
-            [ { "match": "crop:pumpkin:normal", "qty": [3, 5] } ],
-            [ { "match": ["goods:corncan", "goods:pie"], "qty": [2, 3] } ]
+            [ { "match": ["crop:@3:gold", "crop:@4:gold", "crop:@5:gold"], "qty": [1, 1] } ],
+            [ { "match": "crop:@5:normal", "qty": [3, 5] } ],
+            [ { "match": ["goods:@3", "goods:@4"], "qty": [2, 3] } ]
         ],
         "legendary": [
             [ { "match": "crop:*:rainbow", "qty": [1, 1] } ],
-            [ { "match": ["crop:watermelon:gold", "crop:pineapple:gold"], "qty": [1, 1] } ],
+            [ { "match": ["crop:@6:gold", "crop:@7:gold"], "qty": [1, 1] } ],
             [ { "match": "crop:*:gold", "qty": [4, 6] } ],
-            [ { "match": ["goods:goldpine", "goods:starjam"], "qty": [1, 1] } ],
-            [ { "match": "goods:jewelry", "qty": [2, 3] } ]
+            [ { "match": ["goods:@5", "goods:@6"], "qty": [1, 1] } ],
+            [ { "match": "goods:@4", "qty": [2, 3] } ]
         ],
         "mythic": [
             [ { "match": "crop:*:rainbow", "qty": [2, 2] } ],
-            [ { "match": "crop:*:rainbow", "qty": [1, 1] }, { "match": "crop:pineapple:gold", "qty": [1, 1] } ],
-            [ { "match": "goods:starjam", "qty": [2, 2] }, { "match": "goods:goldpine", "qty": [2, 2] }, { "match": "goods:jewelry", "qty": [2, 2] } ]
+            [ { "match": "crop:*:rainbow", "qty": [1, 1] }, { "match": "crop:@7:gold", "qty": [1, 1] } ],
+            [ { "match": "goods:@6", "qty": [2, 2] }, { "match": "goods:@5", "qty": [2, 2] }, { "match": "goods:@4", "qty": [2, 2] } ]
         ]
     }
 }

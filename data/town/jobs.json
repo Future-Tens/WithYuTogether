@@ -1,0 +1,57 @@
+{
+    "change": { "price": 50000, "cooldown_days": 7 },
+    "jobs": {
+        "farmer": {
+            "name": "農夫", "emoji": "🌾", "desc": "種田收成，1～24 小時都有，什麼作息都適合",
+            "products": ["bokchoy", "carrot", "tomato", "corn", "pumpkin", "watermelon", "pineapple"],
+            "recipes": ["pickle", "ketchup", "corncan", "pie", "goldpine", "starjam"],
+            "words": {
+                "place": "農場", "plot": "農田", "icon": "🌱", "empty": "空地",
+                "seed": "種子", "plant": "種植", "plant_emoji": "🌱", "harvest": "收成",
+                "harvest_emoji": "🧺", "growing": "生長中", "ready": "成熟", "overripe": "過熟",
+                "withered": "枯萎", "withered_emoji": "🥀", "pest": "有蟲", "pest_emoji": "🐛",
+                "pest_fix": "除蟲", "water": "澆水", "water_emoji": "💧", "product": "作物",
+                "tool": "鋤頭", "tool_emoji": "🛠️"
+            }
+        },
+        "fisher": {
+            "name": "漁夫", "emoji": "🎣", "desc": "養魚撈蝦，0.5～12 小時，適合常常回來看的人",
+            "products": ["shrimp", "carp", "crab", "squid", "puffer", "lobster", "octopus"],
+            "recipes": ["fishcake", "seasoup", "hotpot", "platter", "takoyaki", "starsushi"],
+            "words": {
+                "place": "漁場", "plot": "魚塘", "icon": "🐟", "empty": "空塘",
+                "seed": "魚苗", "plant": "放養", "plant_emoji": "🐟", "harvest": "撈起",
+                "harvest_emoji": "🧺", "growing": "長大中", "ready": "長成", "overripe": "不新鮮",
+                "withered": "翻肚", "withered_emoji": "🫧", "pest": "長藻", "pest_emoji": "🦠",
+                "pest_fix": "除藻", "water": "換水", "water_emoji": "💧", "product": "漁獲",
+                "tool": "釣竿", "tool_emoji": "🎣"
+            }
+        },
+        "rancher": {
+            "name": "牧場主", "emoji": "🐮", "desc": "照顧動物，2～24 小時，適合一天上線兩三次的人",
+            "products": ["egg", "milk", "wool", "honey", "feather", "truffle", "peacock"],
+            "recipes": ["pudding", "cheese", "sweater", "honeycake", "goldfan", "startruffle"],
+            "words": {
+                "place": "牧場", "plot": "畜欄", "icon": "🐮", "empty": "空欄",
+                "seed": "飼料", "plant": "餵養", "plant_emoji": "🌿", "harvest": "收取",
+                "harvest_emoji": "🧺", "growing": "等待中", "ready": "可以收取", "overripe": "放太久",
+                "withered": "壞掉", "withered_emoji": "🗑️", "pest": "狐狸搗蛋", "pest_emoji": "🦊",
+                "pest_fix": "趕狐狸", "water": "送點心", "water_emoji": "🍪", "product": "畜產",
+                "tool": "牧羊杖", "tool_emoji": "🪄"
+            }
+        },
+        "miner": {
+            "name": "礦工", "emoji": "⛏️", "desc": "開採礦脈，1～24 小時，適合作息固定的人",
+            "products": ["stone", "copper", "iron", "goldore", "gem", "mithril", "starstone"],
+            "recipes": ["statue", "bell", "ironpan", "watch", "mithrilsword", "starcrown"],
+            "words": {
+                "place": "礦場", "plot": "礦脈", "icon": "⛏️", "empty": "空礦脈",
+                "seed": "炸藥", "plant": "開採", "plant_emoji": "🧨", "harvest": "採收",
+                "harvest_emoji": "📦", "growing": "開採中", "ready": "採完", "overripe": "風化",
+                "withered": "坍塌", "withered_emoji": "💥", "pest": "有落石", "pest_emoji": "🪨",
+                "pest_fix": "清落石", "water": "送補給", "water_emoji": "🧃", "product": "礦石",
+                "tool": "十字鎬", "tool_emoji": "⛏️"
+            }
+        }
+    }
+}

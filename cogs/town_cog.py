@@ -2,6 +2,7 @@ import json
 import os
 import time
 import traceback
+from datetime import datetime
 
 import discord
 from discord import app_commands
@@ -22,16 +23,18 @@ RANK_KINDS = {
     "assets": ("💰", "總資產", "風幣"),
     "weekly": ("📈", "本週收入", "風幣"),
     "likes": ("❤️", "人氣", "讚"),
-    "rare": ("🌈", "稀有收藏", "株"),
+    "rare": ("🌈", "稀有收藏", "份"),
     "quests": ("📜", "任務", "個"),
 }
 MEDALS = ["🥇", "🥈", "🥉"]
-ACH_CATEGORIES = {"checkin": "📅 簽到", "farm": "🌱 農田", "mine": "⛏️ 礦坑", "workshop": "🏭 工坊",
-                  "social": "🤝 社交", "wealth": "💰 財富", "quest": "📜 任務"}
+ACH_CATEGORIES = {"checkin": "📅 簽到", "farm": "🌱 場地", "mine": "⛏️ 礦工與工具", "workshop": "🏭 工坊",
+                  "social": "🤝 社交", "wealth": "💰 財富", "job": "🏛️ 職業", "quest": "📜 任務", "event": "🎪 活動限定"}
 # 只是切換頁面的動作，不需要檢查成就（"ach" 不在這裡：打開成就頁時順便補發舊存檔的成就）
-NOTIFY_LABELS = {"off": "通知：關", "each": "通知：每塊", "all": "通知：全部"}
-NAV_ACTIONS = {"home", "refresh", "farm", "mine", "shop", "rank", "plantpick", "quest", "workshop", "trader", "gsellperf",
-               "event", "activity", "actpick"}
+NOTIFY_LABELS = {"off": "通知：關", "each": "通知：每格", "all": "通知：全部"}
+NAV_ACTIONS = {"home", "refresh", "farm", "hall", "jobpick", "shop", "rank", "plantpick", "quest", "workshop", "trader", "gsellperf",
+               "event", "activity", "actpick", "bag", "fest", "festpick"}
+# 移除礦坑（v1.6）前的舊訊息上還留著的按鈕
+REMOVED_MINE_ACTIONS = {"mine", "minego", "minecollect", "sellores"}
 # 貿易商的賣出按鈕：action -> (sell_goods 的 mode, 品質)
 GOODS_SELL = {"gsellone": ("one", "normal"), "gsellnormal": ("all", "normal"), "gsellfine": ("all", "fine"),
               "gsellperfok": ("all", "perfect"), "gsellup": ("rising", "normal")}
@@ -40,6 +43,7 @@ GREEN = discord.Color.from_rgb(87, 168, 75)
 BROWN = discord.Color.from_rgb(166, 124, 82)
 NO_PINGS = discord.AllowedMentions.none()
 GUIDE_URL = "https://future-tens.github.io/WithYuTogether/"
+EVENT_GUIDE_URL = GUIDE_URL + "event.html"  # 限定活動介紹：每期活動都更新同一頁
 PURPLE = discord.Color.from_rgb(155, 89, 182)
 
 
@@ -64,6 +68,12 @@ def load_activity_guilds(path="config.json"):
 def progress_bar(done, total, width=10):
     filled = round(width * done / total) if total else width
     return "▰" * filled + "▱" * (width - filled)
+
+
+def fmt_time(ts):
+    """固定的台灣時間文字，例如 2027/1/2（六）21:10；不像 <t:…:F> 會跟著看的人的語言變。"""
+    d = datetime.fromtimestamp(ts, svc.TPE)
+    return f"{d.year}/{d.month}/{d.day}（{'一二三四五六日'[d.weekday()]}）{d:%H:%M}"
 
 
 def fmt_duration(seconds):
@@ -166,9 +176,8 @@ class TownCog(commands.Cog):
         now = int(time.time())
         for gid in self.db.quest_guilds():
             await self._refresh_quests(self.bot.get_guild(int(gid)), int(gid), now)
-        if svc.activity_open(self.content):
-            for gid in self.activity_guilds:
-                await self._event_tick(self.bot.get_guild(gid), gid, now)
+        for gid in self.activity_guilds:
+            await self._event_tick(self.bot.get_guild(gid), gid, now)
 
     @quest_loop.before_loop
     async def _before_quest_loop(self):
@@ -182,7 +191,7 @@ class TownCog(commands.Cog):
 
     @tasks.loop(minutes=1)
     async def notify_loop(self):
-        """每分鐘檢查開了通知的玩家，田成熟／快過熟、礦坑挖完就私訊（同一分鐘的事件合併成一則）。"""
+        """每分鐘檢查開了通知的玩家，場地成熟／快過熟、工坊做好就私訊（同一分鐘的事件合併成一則）。"""
         now = int(time.time())
         for ev in self.db.pending_notifications(now):
             guild = self.bot.get_guild(int(ev["guild_id"]))
@@ -205,18 +214,17 @@ class TownCog(commands.Cog):
         traceback.print_exception(error)
 
     def _notify_text(self, guild, ev):
+        w = svc.words(self.content, ev["job"])
+
         def plot_name(s):
             crop = self.content.crops[ev["plots"][s]["crop_id"]]
             return f"第 {s} 格{crop['emoji']}{crop['name']}"
         lines = [f"🔔 你在 **{guild.name}** 的小鎮有新動態！"]
         if ev["ready"]:
-            head = "🌾 田全部成熟了" if ev["all_ready"] else "🌾 成熟了"
+            head = f"{w['icon']} {w['plot']}全部{w['ready']}了" if ev["all_ready"] else f"{w['icon']} {w['ready']}了"
             lines.append(f"{head}：{'、'.join(plot_name(s) for s in ev['ready'])}")
         for s, at in ev["warn"]:
-            lines.append(f"⏰ {plot_name(s)} <t:{at}:R> 就會過熟（過熟只能賣一半），快去收成！")
-        if ev["mining"]:
-            trip = self.content.mines[ev["mining"]["trip_id"]]
-            lines.append(f"⛏️ {trip['emoji']}{trip['name']} 挖完了，可以收取")
+            lines.append(f"⏰ {plot_name(s)} <t:{at}:R> 就會{w['overripe']}（只能賣一半），快去{w['harvest']}！")
         if ev.get("crafts"):
             recipes = self.content.workshop["recipes"]
             names = "、".join(f"{recipes[c['recipe_id']]['emoji']}{recipes[c['recipe_id']]['name']}" for c in ev["crafts"])
@@ -231,7 +239,7 @@ class TownCog(commands.Cog):
             if rar.get("announce") and guild is not None:
                 # 新任務出現只發到公告頻道；沒設定就不發
                 await send_announcement(
-                    guild, f"📜 任務牆出現了{rar['emoji']} **{rar['name']}任務**！"
+                    guild, f"📜 {svc.job_label(self.content, q['job'])}的任務牆出現了{rar['emoji']} **{rar['name']}任務**！"
                            f"需要 {self._req_text(q['requirements'])}，獎勵 **{self._reward_text(q)}**，"
                            f"<t:{q['expires_at']}:R> 過期。輸入 `/小鎮` 搶先完成吧！",
                     allowed_mentions=NO_PINGS)
@@ -242,11 +250,21 @@ class TownCog(commands.Cog):
         if guild is None:
             return
         for ev in r["started"]:
+            if ev["type"] == "redpacket":
+                await send_announcement(
+                    guild, f"{ev['emoji']} 期間活動 **{ev['name']}** 開始了！到 `/小鎮` 首頁按「{ev['emoji']} {self._event_title(ev)}」"
+                           f"生產紅包、開出風點，<t:{ev['end_at']}:R> 結束。風點前三名可以拿到限定稱號！"
+                           f"\n📖 活動介紹：{EVENT_GUIDE_URL}", allowed_mentions=NO_PINGS)
+                continue
             await send_announcement(
                 guild, f"🎪 新的期間活動開始了：{ev['emoji']} **{ev['name']}**！<t:{ev['end_at']}:R> 結束。"
-                       f"\n在 `/小鎮` 首頁按「{ev['emoji']} {ev['name']}」參加，每次參加得 5 活躍點數（每天最多 50 點）。",
+                       f"\n在 `/小鎮` 首頁按「{ev['emoji']} {self._event_title(ev)}」參加，每次參加得 5 活躍點數（每天最多 50 點）。"
+                       f"\n📖 活動介紹：{EVENT_GUIDE_URL}",
                 allowed_mentions=NO_PINGS)
         for st in r["settled"]:
+            if st["event"]["type"] == "redpacket":
+                await send_announcement(guild, self._redpacket_result_text(st), allowed_mentions=NO_PINGS)
+                continue
             ev = st["event"] or {"emoji": "🎪", "name": "期間活動"}
             text = f"🎪 期間活動 {ev['emoji']} **{ev['name']}** 結束了！這期一共蓋好了 **{st['built']}** 座公共設施。"
             if st["payouts"]:
@@ -257,6 +275,14 @@ class TownCog(commands.Cog):
                 else:
                     text += f"\n感謝所有參與的居民，最後一座「{st['building']}」也有 {len(st['payouts'])} 位居民出力！"
             await send_announcement(guild, text, allowed_mentions=NO_PINGS)
+
+    def _redpacket_result_text(self, st):
+        ev, lines = st["event"], []
+        for i, r in enumerate(st["top"]):
+            lines.append(f"{MEDALS[i]} **{r['name'] or '<@' + r['user_id'] + '>'}** — {r['points']:,} 風點"
+                         f"，獲得稱號【{self.content.achievements[r['title']]['name']}】")
+        return (f"{ev['emoji']} 期間活動 **{ev['name']}** 結束了！沒開的紅包都已經自動打開。\n"
+                + ("\n".join(lines) + "\n到「🏅 成就」就能裝備稱號！" if lines else "這次沒有人開出風點。"))
 
     def _facility_done_text(self, done):
         emoji = ev_svc.building_emoji(self.content, done["building"])
@@ -290,7 +316,7 @@ class TownCog(commands.Cog):
 
     @staticmethod
     def _reward_text(q):
-        """任意作物的任務依實際交出的作物計價，完成前只能顯示最低值。"""
+        """任意產物的任務依實際交出的東西計價，完成前只能顯示最低值。"""
         wild = q["status"] != "done" and svc.has_wildcard(q["requirements"])
         return f"{q['reward']:,} 風幣" + ("起" if wild else "")
 
@@ -303,10 +329,10 @@ class TownCog(commands.Cog):
 
     # ---------- 指令 ----------
 
-    @app_commands.command(name="小鎮", description="打開你的小鎮農場，或拜訪別人的農場")
+    @app_commands.command(name="小鎮", description="打開你的小鎮，或拜訪別人的小鎮")
     @app_commands.guild_only()
     @app_commands.rename(member="成員")
-    @app_commands.describe(member="要拜訪的成員（不填就是打開自己的農場）")
+    @app_commands.describe(member="要拜訪的成員（不填就是打開自己的小鎮）")
     async def town(self, interaction: discord.Interaction, member: discord.Member | None = None):
         now = int(time.time())
         g = interaction.guild_id
@@ -325,8 +351,7 @@ class TownCog(commands.Cog):
             owner = interaction.user.id
             if self.db.ensure_player(g, owner, interaction.user.display_name, now):
                 start = self.content.settings["start"]
-                notice = (f"🎉 歡迎來到小鎮！你拿到了 {start['plots']} 塊田和 {start['gold']} 風幣，"
-                          "先按「📅 簽到」，再去「🌱 農田」種下第一株作物吧。")
+                notice = f"🎉 歡迎來到小鎮！你拿到了 {start['plots']} 格場地和 {start['gold']} 風幣。"
             elif self.db.pop_notify_failed(g, owner):
                 notice = "⚠️ 私訊失敗，通知已關閉，請開啟伺服器私訊後再按「🔕 通知」打開。"
         embed, view = self.render("home", g, owner, now, notice=notice)
@@ -346,7 +371,7 @@ class TownCog(commands.Cog):
     @app_commands.command(name="小鎮說明", description="打開小鎮的玩法指南網頁")
     async def town_guide(self, interaction: discord.Interaction):
         embed = discord.Embed(title="📖 小鎮玩法指南", url=GUIDE_URL, color=GREEN,
-                              description="種田、挖礦、稀有作物、拜訪朋友的完整說明都在這裡。")
+                              description="職業、收成、稀有產物、拜訪朋友的完整說明都在這裡。")
         view = discord.ui.View()
         view.add_item(discord.ui.Button(label="打開玩法指南", emoji="📖", url=GUIDE_URL))
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
@@ -371,10 +396,9 @@ class TownCog(commands.Cog):
                 await interaction.response.edit_message(embed=embed, view=view, allowed_mentions=NO_PINGS)
                 return
             if user != owner:
-                raise TownError(f"這是 <@{owner}> 的農場喔！輸入 `/小鎮` 打開你自己的。")
-            if action == "bag":
-                await interaction.response.send_message(embed=self.render_bag(g, owner, now), ephemeral=True)
-                return
+                raise TownError(f"這是 <@{owner}> 的小鎮喔！輸入 `/小鎮` 打開你自己的。")
+            if action in REMOVED_MINE_ACTIONS:
+                raise TownError("⛏️ 共用礦坑已經移除，礦石都換成風幣了。想挖礦可以到「🏛️ 鎮公所」當礦工！請重新輸入 `/小鎮`。")
             if action in ("quest", "questgo"):
                 await self._refresh_quests(interaction.guild, g, now)
             page, page_arg, notice, announces = self._owner_action(action, g, owner, arg, value, now,
@@ -401,7 +425,7 @@ class TownCog(commands.Cog):
         g, now = interaction.guild_id, int(time.time())
         try:
             if target == interaction.user.id:
-                raise TownError("這是你自己喔！輸入 `/小鎮` 打開你的農場。")
+                raise TownError("這是你自己喔！輸入 `/小鎮` 打開你的小鎮。")
             if not self.db.player_exists(g, target):
                 raise TownError(f"<@{target}> 還沒有開始經營小鎮。")
             embed, view = self.render("visit", g, target, now)
@@ -419,26 +443,28 @@ class TownCog(commands.Cog):
             await interaction.response.send_message(text, ephemeral=True)
 
     async def _helper_action(self, interaction, action, g, owner, user, arg, now):
-        """澆水、按讚（訪客）與除蟲（雙方）。"""
+        """澆水、按讚（訪客）與除蟲（雙方）；畫面文字依場地主人的職業。"""
         is_owner = user == owner
         if action in VISITOR_ACTIONS and is_owner:
-            raise TownError("這是幫朋友用的按鈕喔！去別人的農場按吧。")
+            raise TownError("這是幫朋友用的按鈕喔！去別人的小鎮按吧。")
         if not is_owner:
             self.db.ensure_player(g, user, interaction.user.display_name, now)
 
+        snap = self.db.snapshot(g, owner)
+        w = svc.words(self.content, svc.player_job(snap["player"]))
         if action == "water":
             r = self.db.water(g, owner, user, now)
             crop = self.content.crops[r["crop_id"]]
-            text = (f"💧 你幫 <@{owner}> 第 {r['slot']} 格的{crop['emoji']}{crop['name']}澆了水，"
+            text = (f"{w['water_emoji']} 你幫 <@{owner}> 第 {r['slot']} 格的{crop['emoji']}{crop['name']}{w['water']}，"
                     f"提早了 {fmt_duration(r['saved'])}！你們各得 {r['reward']} 風幣。今天還能幫忙 {r['remaining']} 次。")
         elif action == "like":
             r = self.db.like(g, owner, user, now)
-            text = f"❤️ 你幫 <@{owner}> 的農場按了讚！目前人氣 {r['likes']}。"
+            text = f"❤️ 你幫 <@{owner}> 的小鎮按了讚！目前人氣 {r['likes']}。"
         else:  # pest
             r = self.db.clear_pests(g, owner, user, now)
             n = len(r["slots"])
-            text = (f"🐛 除掉了 {n} 隻蟲！" if is_owner
-                    else f"🐛 你幫 <@{owner}> 除掉了 {n} 隻蟲，得到 {r['reward']} 風幣！")
+            text = (f"{w['pest_emoji']} {w['pest_fix']}完成，處理了 {n} 格！" if is_owner
+                    else f"{w['pest_emoji']} 你幫 <@{owner}> {w['pest_fix']}，處理了 {n} 格，得到 {r['reward']} 風幣！")
         if r.get("activity"):
             text += f"\n🎁 活躍點數 +{r['activity']}"
 
@@ -462,10 +488,38 @@ class TownCog(commands.Cog):
     def _owner_action(self, action, g, owner, arg, value, now, name=None):
         """回傳 (頁面, 頁面參數, 通知文字, 要公告的訊息)。name 是按按鈕的人當下的伺服器暱稱（兌換虛寶時記錄）。"""
         db, content = self.db, self.content
+        w = svc.words(content, svc.player_job(db.snapshot(g, owner)["player"]))
         if action in ("home", "refresh"):
             return "home", None, None, []
-        if action in ("farm", "mine", "shop", "quest", "ach"):
+        if action in ("farm", "shop", "quest", "ach", "hall", "bag", "fest"):
             return action, None, None, []
+        if action == "festpick":
+            if arg not in content.festivals["festivals"]:
+                raise TownError("這個按鈕已經失效了，請重新打開慶典。")
+            return "fest", arg, None, []
+        if action == "festgo":
+            r = db.cast_festival(g, owner, arg, now)
+            f, who = content.festivals["festivals"][arg], db.snapshot(g, owner)["player"]["name"]
+            what = f"延長了 {f['days']} 天" if r["extended"] else "開始了"
+            return "fest", None, f"{f['emoji']} 花了 {r['price']:,} 風幣，**{f['name']}**{what}！<t:{r['ends_at']}:R> 結束。", [
+                f"🎆 **{who}** 花了 {r['price']:,} 風幣施放全服慶典，{f['emoji']} **{f['name']}**{what}！\n"
+                f"{f['desc']}\n⏰ 到 **{fmt_time(r['ends_at'])}** 結束（<t:{r['ends_at']}:R>），全鎮都有效！"]
+        if action == "jobpick":
+            if arg not in content.jobs:
+                raise TownError("這個按鈕已經失效了，請重新打開鎮公所。")
+            return "jobpick", arg, None, []
+        if action == "jobinit":  # 第一次選擇，免費；選過的人按舊按鈕只會被拒絕，不會扣款
+            db.choose_job(g, owner, arg, now)
+            nw = svc.words(content, arg)
+            return "home", None, (f"🎉 你現在是{svc.job_label(content, arg)}了！按「{nw['icon']} {nw['plot']}」開始{nw['plant']}吧，"
+                                  "別忘了每天「📅 簽到」。"), []
+        if action == "jobgo":
+            r = db.change_job(g, owner, arg, now)
+            nw = svc.words(content, arg)
+            who = db.snapshot(g, owner)["player"]["name"]
+            return "home", None, (f"🎉 花了 {r['price']:,} 風幣，轉職成{svc.job_label(content, arg)}！"
+                                  f"原本的{w['plot']}都變成了{nw['plot']}，等級不變。"), [
+                f"🏛️ **{who}** 從{svc.job_label(content, r['old'])}轉職成{svc.job_label(content, arg)}了！"]
         if action == "rank":
             return "rank", arg or "assets", None, []
 
@@ -482,8 +536,8 @@ class TownCog(commands.Cog):
             mode = db.cycle_notify(g, owner, now)
             text = {
                 "off": "🔕 已關閉私訊通知。",
-                "each": "🔔 通知：**每塊**。每塊田成熟、作物快過熟、礦坑挖完、工坊做好都會私訊你。",
-                "all": "🔔 通知：**全部**。所有種了作物的田都成熟才私訊一次；作物快過熟、礦坑挖完、工坊做好也會私訊你。",
+                "each": f"🔔 通知：**每格**。每格{w['ready']}、快{w['overripe']}、工坊做好都會私訊你。",
+                "all": f"🔔 通知：**全部**。所有使用中的{w['plot']}都{w['ready']}才私訊一次；快{w['overripe']}、工坊做好也會私訊你。",
             }[mode]
             if mode != "off":
                 text += "\n-# 記得開啟這個伺服器的私訊，否則收不到通知。"
@@ -496,16 +550,16 @@ class TownCog(commands.Cog):
             crop = r["crop"]
             ready = now + int(crop["grow_hours"] * svc.HOUR)
             slots = "、".join(str(s) for s in r["slots"])
-            text = (f"🌱 一鍵種植：在第 {slots} 格種下了{crop['emoji']}{crop['name']}"
-                    f"（花了 {r['cost']:,} 風幣），<t:{ready}:R> 成熟。")
+            text = (f"{w['plant_emoji']} 一鍵{w['plant']}：第 {slots} 格開始{w['plant']}{crop['emoji']}{crop['name']}"
+                    f"（花了 {r['cost']:,} 風幣），<t:{ready}:R> {w['ready']}。")
             if r["skipped"]:
-                text += f"\n💸 風幣不夠，第 {'、'.join(str(s) for s in r['skipped'])} 格沒有種。"
+                text += f"\n💸 風幣不夠，第 {'、'.join(str(s) for s in r['skipped'])} 格還空著。"
             return "farm", None, text, []
         if action == "plant":
             slot = int(arg)
             crop = db.plant(g, owner, slot, value, now)
             ready = now + int(crop["grow_hours"] * svc.HOUR)
-            return "farm", None, f"🌱 在第 {slot} 格種下了{crop['emoji']}{crop['name']}，<t:{ready}:R> 成熟。", []
+            return "farm", None, f"{w['plant_emoji']} 第 {slot} 格開始{w['plant']}{crop['emoji']}{crop['name']}，<t:{ready}:R> {w['ready']}。", []
         if action in ("harvest", "harvestall"):
             results = db.harvest(g, owner, now, int(arg) if action == "harvest" else None)
             lines, announces = [], []
@@ -513,54 +567,40 @@ class TownCog(commands.Cog):
             for r in results:
                 info = svc.item_info(content, r["item_id"])
                 tier = svc.plot_tier(content, r["tier"])
-                bonus = f" · {tier['emoji']}{tier['name']}農田" if r["tier"] > 1 else ""
+                bonus = f" · {tier['emoji']}{tier['name']}{w['plot']}" if r["tier"] > 1 else ""
                 parts, value = [], 0
                 for item_id, n in r["items"]:
                     it = svc.item_info(content, item_id)
                     parts.append(f"{it['emoji']}{it['name']} ×{n}")
                     value += it["price"] * n
-                lines.append(f"🧺 第 {r['slot']} 格：{' ＋ '.join(parts)}（價值 {value:,} 風幣{bonus}）")
+                lines.append(f"{w['harvest_emoji']} 第 {r['slot']} 格：{' ＋ '.join(parts)}（價值 {value:,} 風幣{bonus}）" + (" 🍁 豐收祭 +1" if r["festival"] else ""))
                 if content.mutations[r["mutation"]].get("announce"):
-                    announces.append(f"🌈 **{name}** 收成了一株{info['emoji']}{info['name']}！快去 `/小鎮` 看看吧！")
+                    announces.append(f"🌈 **{name}** {w['harvest']}了一份{info['emoji']}{info['name']}！快去 `/小鎮` 看看吧！")
             return "farm", None, "\n".join(lines), announces
         if action == "clearwither":
             slots = db.clear_withered(g, owner, now)
-            return "farm", None, f"🥀 清除了第 {'、'.join(map(str, slots))} 格的枯萎作物。", []
-
-        if action == "minego":
-            trip = content.mines[arg]
-            ready = db.start_mine(g, owner, arg, now)
-            return "mine", None, f"⛏️ 出發前往{trip['name']}礦坑！<t:{ready}:R> 挖完。", []
-        if action == "minecollect":
-            r = db.collect_mine(g, owner, now)
-            parts = [f"{svc.item_info(content, i)['emoji']}{svc.item_info(content, i)['name']} ×{q}"
-                     for i, q in sorted(r["loot"].items(), key=lambda kv: -svc.item_info(content, kv[0])["price"])]
-            text = "📦 收取礦石：" + ("、".join(parts) if parts else "什麼都沒挖到")
-            if r["chest"]:
-                text += f"\n🎁 挖到寶箱！+{r['chest']} 風幣"
-            return "mine", None, text, []
+            return "farm", None, f"{w['withered_emoji']} 清除了第 {'、'.join(map(str, slots))} 格{w['withered']}的{w['product']}。", []
 
         if action in ("sell", "sellall"):
             r = db.sell(g, owner, now, value if action == "sell" else None)
             return "shop", None, f"💰 賣出 {r['count']} 件物品，獲得 {r['gold']:,} 風幣！", []
-        if action in ("sellcrops", "sellores", "sellcommon"):  # sellcommon：舊訊息上的按鈕
-            kind = {"sellcrops": "crop", "sellores": "ore"}.get(action)
-            label = {"crop": "作物", "ore": "礦物"}.get(kind, "物品")
-            r = db.sell(g, owner, now, common_only=True, kind=kind)
+        if action in ("sellcrops", "sellcommon"):  # sellcommon：舊訊息上的按鈕
+            label = "產物"
+            r = db.sell(g, owner, now, common_only=True, kind="crop")
             text = f"💰 賣出 {r['count']} 件普通{label}，獲得 {r['gold']:,} 風幣！"
             if r["kept"]:
                 text += f"\n⭐ 保留了 {r['kept']} 件稀有{label}，可以留著交任務。"
             return "shop", None, text, []
         if action == "unlock":
             r = db.unlock_plot(g, owner, now)
-            return "shop", None, f"🟫 花了 {r['price']:,} 風幣，解鎖第 {r['plot_count']} 塊田！", []
+            return "shop", None, f"🟫 花了 {r['price']:,} 風幣，解鎖第 {r['plot_count']} 格{w['plot']}！", []
         if action == "plotup":
             r = db.upgrade_plot(g, owner, int(value), now)
-            return "shop", None, (f"🌾 花了 {r['price']:,} 風幣，第 {r['slot']} 格升級成{r['emoji']}{r['name']}農田！"
-                                  f"之後收成 ×{r['yield_mult']}。"), []
+            return "shop", None, (f"{r['emoji']} 花了 {r['price']:,} 風幣，第 {r['slot']} 格升級成{r['name']}{w['plot']}！"
+                                  f"之後{w['harvest']} ×{r['yield_mult']}。"), []
         if action == "pickaxe":
             r = db.upgrade_pickaxe(g, owner, now)
-            text = f"⛏️ 花了 {r['price']:,} 風幣，十字鎬升級到 Lv{r['level']}！"
+            text = f"{w['tool_emoji']} 花了 {r['price']:,} 風幣，{w['tool']}升級到 Lv{r['level']}！"
             if r.get("unlocks"):
                 text += f"\n🔓 {r['unlocks']}"
             return "shop", None, text, []
@@ -572,8 +612,7 @@ class TownCog(commands.Cog):
             return "workshop", None, f"🏭 花了 {price:,} 風幣解鎖工坊！選一個配方，開始做第一份加工品吧。", []
         if action == "wsslot":
             r = db.upgrade_workshop(g, owner, now)
-            ores = "、".join(f"{content.ores[o]['emoji']}{content.ores[o]['name']} ×{n}" for o, n in r["ores"].items())
-            return "workshop", None, f"🔧 花了 {r['price']:,} 風幣和 {ores}，製作槽增加到 {r['slot']} 個！", []
+            return "workshop", None, f"🔧 花了 {r['price']:,} 風幣，製作槽增加到 {r['slot']} 個！", []
         if action == "craft":
             r = db.craft(g, owner, value, now)
             rec = r["recipe"]
@@ -623,7 +662,9 @@ class TownCog(commands.Cog):
                 name = db.snapshot(g, owner)["player"]["name"]
                 announces.append(f"🎉 **{name}** 完成了{rar['emoji']} **{rar['name']}任務**，獲得 {r['reward']:,} 風幣！")
             return "quest", None, text, announces
-        if action in ("event", "evdonate", "activity", "actpick", "actredeem"):
+        if action in ("event", "rpstart", "rpharvest", "rpup", "rpopen"):
+            return self._redpacket_action(action, g, owner, arg, now)
+        if action in ("evdonate", "activity", "actpick", "actredeem"):
             return self._activity_action(action, g, owner, arg, now, name)
         if action == "title":
             aid = None if value == "none" else value
@@ -640,20 +681,52 @@ class TownCog(commands.Cog):
     def _is_activity_guild(self, g):
         return int(g) in self.activity_guilds
 
+    def _redpacket_action(self, action, g, owner, arg, now):
+        """期間活動畫面與紅包活動的按鈕（跟活躍系統是否開放無關）。"""
+        if action == "event":
+            return "event", None, None, []
+        ev = ev_svc.current_event(self.content, now) if self._is_activity_guild(g) else None
+        if ev is None or ev["type"] != "redpacket":
+            raise TownError("這期活動已經結束了，請重新打開小鎮。")
+        rp = self.act.redpacket
+        if action == "rpstart":
+            r = rp.start(g, owner, ev, now)
+            return "event", None, f"🧧 花了 {r['cost']:,} 風幣開始生產紅包，<t:{r['ready_at']}:R> 完成。", []
+        if action == "rpharvest":
+            got = rp.harvest(g, owner, ev, now)
+            return "event", None, "🧺 收到 " + "、".join(
+                f"🧧{svc.item_info(self.content, i)['name']} ×{n}" for i, n in got.items()) + "，打開看看手氣吧！", []
+        if action == "rpup":
+            lv = rp.upgrade(g, owner, ev, now)
+            return "event", None, (f"⬆️ 特別場地升到 Lv{lv['level']}！之後每次生產 {fmt_duration(lv['hours'] * svc.HOUR)}。"), []
+        how, _, page = (arg or "one").partition("_")   # one / all，加上 _bag = 從背包開的
+        r = rp.open(g, owner, ev, now, everything=how == "all")
+        text = f"🧧 打開 {len(r['rolls'])} 個紅包，得到 **{r['gained']:,} 風點**！"
+        if len(r["rolls"]) > 1:
+            text += f"手氣最好的一個有 {max(x['points'] for x in r['rolls']):,} 點。"
+        return ("bag" if page == "bag" else "event"), None, text + f"目前共 {r['points']:,} 風點。", self._big_packet_announces(g, owner, r["rolls"])
+
+    def _big_packet_announces(self, g, owner, rolls):
+        """基值（還沒乘金色、彩虹倍率）達到 announce_points 的紅包要公告；一次開到好幾個合併成一則。"""
+        big = [x for x in rolls if x["base"] >= self.content.events["redpacket"]["announce_points"]]
+        if not big:
+            return []
+        name = self.db.snapshot(g, owner)["player"]["name"]
+        parts = [f"{svc.item_info(self.content, x['item_id'])['name']} **{x['points']:,} 風點**"
+                 + (f"（{x['base']} × {x['points'] // x['base']}）" if x["points"] != x["base"] else "") for x in big[:5]]
+        more = f"等 {len(big)} 個" if len(big) > 5 else ""
+        return [f"🧧 恭喜 **{name}** 手氣爆棚，開出了{'、'.join(parts)}{more}！"]
+
     def _activity_action(self, action, g, owner, arg, now, name):
-        """活躍系統與期間活動的按鈕。"""
+        """活躍系統與公共設施的按鈕。"""
         if not self._is_activity_guild(g):
             raise TownError("這個伺服器沒有開放活躍系統。")
         if not svc.activity_open(self.content):
             raise TownError(self.content.activity.get("closed_text", "活躍系統準備中，敬請期待！"))
-        if action == "event":
-            return "event", None, None, []
         if action == "evdonate":
             ev = ev_svc.current_event(self.content, now)
             if ev is None or ev["type"] != "facility":
                 raise TownError("這期活動已經結束了，請重新打開活動畫面。")
-            if arg not in ev_svc.FACILITY_SLOTS:
-                raise TownError("這個按鈕已經失效了，請重新打開公共設施。")
             r = self.act.donate(g, owner, ev, arg, now)
             gave = "、".join(f"{svc.item_info(self.content, i)['emoji']}{svc.item_info(self.content, i)['name']} ×{n}"
                              for i, n in r["item_ids"].items())
@@ -709,12 +782,15 @@ class TownCog(commands.Cog):
 
     def render(self, page, g, owner, now, arg=None, notice=None):
         snap = self.db.snapshot(g, owner)
+        if page == "home" and svc.is_newcomer(snap["player"], snap["plots"]):
+            page, arg = "hall", None  # 新玩家先選職業
         renderer = {
             "home": self._render_home, "farm": self._render_farm, "plant": self._render_plant,
-            "mine": self._render_mine, "shop": self._render_shop, "rank": self._render_rank,
+            "hall": self._render_hall, "jobpick": self._render_jobpick, "shop": self._render_shop, "rank": self._render_rank,
             "quest": self._render_quest, "ach": self._render_ach, "visit": self._render_visit,
             "workshop": self._render_workshop, "trader": self._render_trader,
             "event": self._render_event, "activity": self._render_activity,
+            "bag": self._render_bag, "fest": self._render_festival,
         }[page]
         embed, items = renderer(snap, g, owner, now, arg)
         if notice:
@@ -730,44 +806,39 @@ class TownCog(commands.Cog):
     def _back(self, owner, row=4):
         return self._btn("home", owner, label="返回", emoji="⬅️", row=row)
 
+    def _words(self, snap):
+        return svc.words(self.content, svc.player_job(snap["player"]))
+
     def _tier_tag(self, tier):
-        """升級過的田才顯示等級標籤。"""
+        """升級過的格子才顯示等級標籤。"""
         t = svc.plot_tier(self.content, tier)
         return f" {t['emoji']}{t['name']}" if tier > 1 else ""
 
-    def _plot_line(self, slot, plot, now, plot_count, tier=1):
+    def _plot_line(self, slot, plot, now, plot_count, w, tier=1):
         if slot > plot_count:
             price = svc.next_plot_price(self.content, plot_count) if slot == plot_count + 1 else None
             return f"`{slot}` 🔒 未解鎖" + (f"（商店 {price:,} 風幣）" if price else "")
         if not plot:
-            return f"`{slot}` 🟫 空地{self._tier_tag(tier)}"
+            return f"`{slot}` 🟫 {w['empty']}{self._tier_tag(tier)}"
         crop = self.content.crops[plot["crop_id"]]
         state, nxt = svc.plot_state(self.content, plot, now)
         name = f"{crop['emoji']} {crop['name']}{self._tier_tag(tier)}"
-        tags = (" 💧" if plot["watered_by"] else "") + (" 🐛有蟲" if svc.has_pest(plot, now) else "")
+        tags = (f" {w['water_emoji']}" if plot["watered_by"] else "") + (f" {w['pest_emoji']}{w['pest']}" if svc.has_pest(plot, now) else "")
         if state == svc.GROWING:
-            return f"`{slot}` {name} — <t:{nxt}:R> 成熟{tags}"
+            return f"`{slot}` {name} — <t:{nxt}:R> {w['ready']}{tags}"
         mut = self.content.mutations[svc.effective_mutation(self.content, plot, now)]
         label = f" {mut['emoji']}**{mut['label']}**" if mut["label"] else ""
         if state == svc.FRESH:
-            return f"`{slot}` {name}{label} — ✅ 可收成（<t:{nxt}:R> 過熟）{tags}"
+            return f"`{slot}` {name}{label} — ✅ 可{w['harvest']}（<t:{nxt}:R> {w['overripe']}）{tags}"
         if state == svc.OVERRIPE:
-            return f"`{slot}` {name}{label} — 🟡 過熟，只能賣一半（<t:{nxt}:R> 枯萎）{tags}"
-        return f"`{slot}` {name} — 🥀 枯萎了，請清除"
+            return f"`{slot}` {name}{label} — 🟡 {w['overripe']}，只能賣一半（<t:{nxt}:R> {w['withered']}）{tags}"
+        return f"`{slot}` {name} — {w['withered_emoji']} {w['withered']}了，請清除"
 
     def _plot_lines(self, snap, now):
         p = snap["player"]
-        return "\n".join(self._plot_line(s, snap["plots"].get(s), now, p["plot_count"], snap["tiers"].get(s, 1))
+        w = self._words(snap)
+        return "\n".join(self._plot_line(s, snap["plots"].get(s), now, p["plot_count"], w, snap["tiers"].get(s, 1))
                          for s in range(1, self.max_plots + 1))
-
-    def _mine_line(self, snap, now):
-        m = snap["mining"]
-        if not m:
-            return "閒置中，按「⛏️ 礦坑」出發吧"
-        trip = self.content.mines[m["trip_id"]]
-        if now < m["ready_at"]:
-            return f"{trip['emoji']} {trip['name']} — <t:{m['ready_at']}:R> 挖完"
-        return f"{trip['emoji']} {trip['name']} — ✅ 挖完了，可以收取"
 
     def _workshop_line(self, snap, now):
         n = snap["player"]["workshop_slots"]
@@ -786,90 +857,116 @@ class TownCog(commands.Cog):
         return " · ".join(parts)
 
     def _render_home(self, snap, g, owner, now, arg):
-        p = snap["player"]
+        p, w = snap["player"], self._words(snap)
         checked = p["last_checkin"] == svc.day_key(now)
         title = self.content.achievements.get(p.get("title") or "")
         e = discord.Embed(title=f"🏡 {p['name']} 的小鎮" + (f" 〔{title['emoji']}{title['name']}〕" if title else ""),
                           color=GREEN)
+        if p["job"] is None:
+            lines = ["🏛️ **鎮公所開張了！** 你可以免費選一次職業，選之前照常當農夫。"]
+            if snap["ore_comp"]:
+                lines.append(f"⛏️ 共用礦坑已移除，你的礦石換成了 **{snap['ore_comp']:,} 風幣**，已經放進錢包。")
+            e.description = "\n".join(lines)
         e.add_field(name="💰 風幣", value=f"{p['gold']:,}")
         e.add_field(name="📅 簽到", value=f"累計 {p['checkin_total']} 天" + (" · 今天已簽" if checked else ""))
         e.add_field(name="❤️ 人氣", value=str(p["likes"]))
-        e.add_field(name="🌱 農田", value=self._plot_lines(snap, now), inline=False)
-        e.add_field(name="⛏️ 礦坑", value=self._mine_line(snap, now), inline=False)
+        e.add_field(name=f"{w['icon']} {w['plot']} · {svc.job_label(self.content, svc.player_job(p))}",
+                    value=self._plot_lines(snap, now), inline=False)
         e.add_field(name="🏭 工坊", value=self._workshop_line(snap, now), inline=False)
+        # 期間活動只在 activity_guild_id 的伺服器；紅包活動的特別場地狀態也顯示在首頁
+        ev = ev_svc.current_event(self.content, now) if self._is_activity_guild(g) else None
+        ev_ready = False
+        if ev and ev["type"] == "redpacket":
+            st = self.act.redpacket.state(g, owner, ev, now)
+            look, held = self._packet_look(snap), sum(st["packets"].values())
+            ev_ready = held > 0 or (st["ready_at"] is not None and st["ready_at"] <= now)
+            e.add_field(name=f"{ev['emoji']} 特別場地 · {look['emoji']}{look['name']}", inline=False,
+                        value=f"Lv{st['level']} — {self._packet_status(st, ev, now)}"
+                              + (f"\n🎒 有 {held} 個紅包可以打開" if held else ""))
+        fests = self._festival_lines(g, now)
+        if fests:
+            e.add_field(name="🎆 全服慶典", value="\n".join(fests), inline=False)
         e.set_footer(text="朋友可以用最下排按鈕幫忙 · 每天 00:00（台灣時間）換日")
         # 有東西可以收的地方按鈕變綠色
         def go(flag):
             return discord.ButtonStyle.success if flag else discord.ButtonStyle.secondary
         farm_ready = any(svc.plot_state(self.content, plot, now)[0] in (svc.FRESH, svc.OVERRIPE)
                          for plot in snap["plots"].values() if plot)
-        mine_ready = bool(snap["mining"]) and now >= snap["mining"]["ready_at"]
         ws_ready = any(now >= r["ready_at"] for r in snap["workshop"].values())
         items = [
             self._btn("checkin", owner, label="已簽到" if checked else "簽到", emoji="📅",
                       style=discord.ButtonStyle.success, disabled=checked, row=0),
-            self._btn("farm", owner, label="農田", emoji="🌱", style=go(farm_ready), row=0),
-            self._btn("mine", owner, label="礦坑", emoji="⛏️", style=go(mine_ready), row=0),
+            self._btn("farm", owner, label=w["plot"], emoji=w["icon"], style=go(farm_ready), row=0),
             self._btn("workshop", owner, label="工坊", emoji="🏭", style=go(ws_ready), row=0),
+            self._btn("hall", owner, label="鎮公所", emoji="🏛️",
+                      style=discord.ButtonStyle.success if p["job"] is None else discord.ButtonStyle.secondary, row=0),
             self._btn("quest", owner, label="任務牆", emoji="📜", style=discord.ButtonStyle.primary, row=0),
             self._btn("bag", owner, label="背包", emoji="🎒", row=1),
             self._btn("shop", owner, label="商店", emoji="🏪", row=1),
             self._btn("trader", owner, label="貿易商", emoji="🧳", row=1),
-            self._btn("ach", owner, label="成就", emoji="🏅", row=1),
-            self._btn("rank", owner, "assets", label="排行榜", emoji="🏆", row=1),
-            self._btn("refresh", owner, label="重新整理", emoji="🔄", row=2),
-            self._btn("notify", owner, label=NOTIFY_LABELS.get(p.get("notify"), NOTIFY_LABELS["off"]),
-                      emoji="🔕" if p.get("notify", "off") == "off" else "🔔", row=2),
-            self._btn("visitpick", owner, label="拜訪", emoji="🏘️", row=2),
+            self._btn("fest", owner, label="全服慶典", emoji="🎆", row=1),
         ]
-        visitor_row = 3
+        records = [self._btn("ach", owner, label="成就", emoji="🏅", row=2),
+                   self._btn("rank", owner, "assets", label="排行榜", emoji="🏆", row=2)]
+        row = 2
         if self._is_activity_guild(g):
             is_open = svc.activity_open(self.content)
-            ev = ev_svc.current_event(self.content, now) if is_open else None
             if ev:
-                items.append(self._btn("event", owner, label=ev["name"], emoji=ev["emoji"], row=3))
+                items.append(self._btn("event", owner, label=self._event_title(ev), emoji=ev["emoji"], style=go(ev_ready), row=row))
             else:
-                items.append(self._btn("event", owner, label="活動準備中", emoji="🎪", disabled=True, row=3))
+                items.append(self._btn("event", owner, label="活動準備中", emoji="🎪", disabled=True, row=row))
             items.append(self._btn("activity", owner, label="活躍" if is_open else "活躍準備中", emoji="🎁",
-                                   disabled=not is_open, row=3))
-            visitor_row = 4
+                                   disabled=not is_open, row=row))
+            items += records
+            row += 1
+        else:  # 沒有活動那一排，成就和排行榜跟重新整理同一排
+            items += records
+        visitor_row = row + 1
         items += [
-            self._btn("water", owner, label="幫忙澆水", emoji="💧", style=discord.ButtonStyle.primary, row=visitor_row),
-            self._btn("pest", owner, "home", label="除蟲", emoji="🐛", style=discord.ButtonStyle.primary, row=visitor_row),
+            self._btn("refresh", owner, label="重新整理", emoji="🔄", row=row),
+            self._btn("notify", owner, label=NOTIFY_LABELS.get(p.get("notify"), NOTIFY_LABELS["off"]),
+                      emoji="🔕" if p.get("notify", "off") == "off" else "🔔", row=row),
+            self._btn("visitpick", owner, label="拜訪", emoji="🏘️", row=row),
+            self._btn("water", owner, label=f"幫忙{w['water']}", emoji=w["water_emoji"], style=discord.ButtonStyle.primary, row=visitor_row),
+            self._btn("pest", owner, "home", label=w["pest_fix"], emoji=w["pest_emoji"], style=discord.ButtonStyle.primary, row=visitor_row),
             self._btn("like", owner, label="按讚", emoji="❤️", style=discord.ButtonStyle.primary, row=visitor_row),
         ]
         return e, items
 
     def _render_event(self, snap, g, owner, now, arg):
-        """期間活動畫面；目前只有公共設施一種。"""
+        """期間活動畫面：紅包或公共設施。"""
         p = snap["player"]
-        if self._is_activity_guild(g) and not svc.activity_open(self.content):
-            e = discord.Embed(title="🎪 期間活動", color=PURPLE, description=self.content.activity.get("closed_text"))
-            return e, [self._back(owner, row=0)]
         ev = ev_svc.current_event(self.content, now) if self._is_activity_guild(g) else None
         if ev is None:
             e = discord.Embed(title="🎪 期間活動", color=PURPLE, description="目前沒有進行中的活動，下一期活動準備中。")
-            return e, [self._btn("activity", owner, label="活躍", emoji="🎁", row=1), self._back(owner, row=1)]
+            return e, [self._back(owner, row=0)]
+        if ev["type"] == "redpacket":
+            return self._render_redpacket(snap, g, owner, now, ev)
         st = self.act.facility(g, owner, ev, now)
         fac = st["facility"]
         mult = self.content.events["facility"]["reward_mult"]
         emoji = ev_svc.building_emoji(self.content, fac["building"])
         e = discord.Embed(title=f"{ev['emoji']} {ev['name']}：{emoji} {fac['building']}", color=PURPLE,
-                          description=("全伺服器一起把三樣物品湊齊，設施就蓋好了！"
+                          description=("全伺服器一起把物品湊齊，設施就蓋好了！"
                                        + (f"蓋好後依貢獻發風幣（貢獻 × {mult}），" if mult else "")
                                        + f"下一座馬上開工。\n這期已經蓋好 **{st['built']}** 座 · 活動 <t:{ev['end_at']}:R> 結束"))
         items = []
         per = self.content.events["facility"]["per_click"]
+        fields = {}   # 每種職業一欄：產物和加工品
         for req in fac["requirements"]:
+            kind, job = req["slot"].split("_", 1)
             lab = ev_svc.requirement_label(self.content, req["match"])
             have = ev_svc.donation_have(self.content, req["match"], st["inventory"])
             full = req["donated"] >= req["qty"]
             state = "✅ 湊齊了" if full else f"你有 {have} 個可以捐"
-            e.add_field(name=f"{lab['emoji']} {lab['name']}",
-                        value=f"{progress_bar(req['donated'], req['qty'])} {req['donated']}/{req['qty']}\n{state}",
-                        inline=True)
+            fields.setdefault(job, []).append(
+                f"{lab['emoji']} **{lab['name']}** {req['donated']}/{req['qty']} · {state}"
+                + (f"\n{progress_bar(req['donated'], req['qty'])}" if req["qty"] > 1 else ""))
             items.append(self._btn("evdonate", owner, req["slot"], label=f"捐 {per} 個{lab['name']}", emoji=lab["emoji"],
-                                   style=discord.ButtonStyle.success, disabled=full or have < 1, row=0))
+                                   style=discord.ButtonStyle.success, disabled=full or have < 1,
+                                   row=0 if kind == "crop" else 1))
+        for job, lines in fields.items():
+            e.add_field(name=svc.job_label(self.content, job), value="\n".join(lines), inline=False)
         top = "\n".join(f"{MEDALS[i]} {name or f'<@{uid}>'} — 貢獻 {v:,}" for i, (uid, name, v) in enumerate(st["top"]))
         e.add_field(name="🏆 貢獻前 3 名", value=top or "還沒有人捐獻，搶頭香吧！", inline=False)
         cap = self.content.activity["points"]["event"]["daily"]
@@ -877,12 +974,105 @@ class TownCog(commands.Cog):
         e.add_field(name="🙋 你的貢獻",
                     value=(f"貢獻 {mine:,}" + (f"（蓋好可拿約 {ev_svc.facility_reward(self.content, mine):,} 風幣）" if mult else "")
                            + f"\n🎁 今天的活動點數 {st['event_points']}/{cap}"), inline=False)
-        e.set_footer(text=f"💰 {p['gold']:,} 風幣 · 作物用沒突變的、品質最差的先捐，過熟也算全價 · 加工品先捐普通的")
+        e.set_footer(text=f"💰 {p['gold']:,} 風幣 · 誰捐都可以，不限自己的職業 · 過熟和突變的產物不能捐")
         items += [
-            self._btn("event", owner, label="重新整理", emoji="🔄", row=1),
-            self._btn("activity", owner, label="活躍", emoji="🎁", row=1),
-            self._back(owner, row=1),
+            self._btn("event", owner, label="重新整理", emoji="🔄", row=2),
+            self._btn("activity", owner, label="活躍", emoji="🎁", row=2),
+            self._back(owner, row=2),
         ]
+        return e, items
+
+    @staticmethod
+    def _event_title(ev):
+        return f"限定活動－{ev['name']}"
+
+    def _packet_look(self, snap):
+        """特別場地的外觀 {name, emoji}，依職業。"""
+        return self.content.events["redpacket"]["jobs"][svc.player_job(snap["player"])]
+
+    def _packet_late(self, st, ev, now):
+        """場地空著，但活動結束前來不及再做一次。"""
+        hours = ev_svc.packet_level(self.content, st["level"])["hours"]
+        return st["ready_at"] is None and now + int(hours * svc.HOUR) > ev["end_at"]
+
+    def _packet_status(self, st, ev, now):
+        if st["ready_at"] is not None:
+            return "✅ 紅包做好了，快收起來！" if st["ready_at"] <= now else f"⏳ <t:{st['ready_at']}:R> 完成"
+        return "🏁 活動結束前來不及再做一次了" if self._packet_late(st, ev, now) else "🟫 空著，可以開始生產"
+
+    def _render_redpacket(self, snap, g, owner, now, ev):
+        p, cfg = snap["player"], self.content.events["redpacket"]
+        st = self.act.redpacket.state(g, owner, ev, now)
+        look = self._packet_look(snap)
+        lv, nxt = ev_svc.packet_level(self.content, st["level"]), ev_svc.packet_level(self.content, st["level"] + 1)
+        cost, held = cfg["plant_cost"], sum(st["packets"].values())
+        e = discord.Embed(title=f"{ev['emoji']} {self._event_title(ev)}", color=discord.Color.red(),
+                          description=(f"花 {cost:,} 風幣生產紅包，打開得到風點，比誰開得多、手氣好！\n"
+                                       f"📅 活動日期：**{ev_svc.event_dates(ev)}**（<t:{ev['end_at']}:R> 結束）\n前三名獲得限定稱號。"))
+        ready = st["ready_at"] is not None and st["ready_at"] <= now
+        late = self._packet_late(st, ev, now)
+        line = f"{self._packet_status(st, ev, now)}\nLv{lv['level']} · 每次 {fmt_duration(lv['hours'] * svc.HOUR)}"
+        if nxt:
+            line += (f"\n下一級：每次 {fmt_duration(nxt['hours'] * svc.HOUR)}"
+                     f"（{nxt['price']:,} 風幣）")
+        e.add_field(name=f"{look['emoji']} 特別場地 · {look['name']}", value=line, inline=False)
+        packets = "、".join(f"{svc.item_info(self.content, i)['name']} ×{n}" for i, n in st["packets"].items()) or "沒有"
+        e.add_field(name="🙋 你的成績", inline=False,
+                    value=(f"**{st['points']:,}** 風點 · " + (f"第 {st['rank']} 名" if st["rank"] else "還沒上榜")
+                           + f" · 已開 {st['opened']} 個\n🎒 背包裡的紅包：{packets}"))
+        names = [self.content.achievements[a]["name"] for a in ev["titles"]]
+        e.add_field(name="🏆 風點排行", inline=False, value="\n".join(
+            f"{MEDALS[i] if i < 3 else f'`{i + 1}`'} {(r['name'] or '<@' + r['user_id'] + '>')[:40]} — {r['points']:,}"
+            for i, r in enumerate(st["top"])) + ("\n..." if st["players"] > len(st["top"]) else "")
+            or "還沒有人開紅包，搶頭香吧！")
+        e.add_field(name="🏅 前三名稱號", value="　".join(f"{MEDALS[i]}【{n}】" for i, n in enumerate(names)), inline=False)
+        fests = self._festival_lines(g, now)
+        if fests:
+            e.add_field(name="🎆 慶典加成中", value="\n".join(fests), inline=False)
+        e.set_footer(text=f"💰 {p['gold']:,} 風幣 · 金色紅包 3 倍、彩虹紅包 8 倍 · 活動結束時沒開的會自動打開")
+        first = (self._btn("rpharvest", owner, label="收紅包", emoji="🧺", style=discord.ButtonStyle.success, row=0) if ready else
+                 self._btn("rpstart", owner, label=f"生產紅包 {cost:,} 風幣", emoji=look["emoji"], style=discord.ButtonStyle.primary,
+                           disabled=st["ready_at"] is not None or late or p["gold"] < cost, row=0))
+        items = [first]
+        if nxt:
+            items.append(self._btn("rpup", owner, label=f"升到 Lv{nxt['level']}（{nxt['price']:,} 風幣）", emoji="⬆️",
+                                   disabled=p["gold"] < nxt["price"], row=0))
+        items += self._open_packet_buttons(owner, held, "", 1)
+        items += [self._btn("event", owner, label="重新整理", emoji="🔄", row=2), self._back(owner, row=2)]
+        return e, items
+
+    def _open_packet_buttons(self, owner, held, suffix, row):
+        return [self._btn("rpopen", owner, "one" + suffix, label="開 1 個紅包", emoji="🧧",
+                          style=discord.ButtonStyle.danger, disabled=held < 1, row=row),
+                self._btn("rpopen", owner, "all" + suffix, label=f"全部打開（{held}）", emoji="🧧",
+                          style=discord.ButtonStyle.danger, disabled=held < 1, row=row)]
+
+    def _festival_lines(self, g, now):
+        info = self.content.festivals["festivals"]
+        return [f"{info[f]['emoji']} **{info[f]['name']}** — {info[f]['desc']}（<t:{end}:R> 結束）"
+                for f, end in self.db.festivals(g, now).items() if f in info]
+
+    def _render_festival(self, snap, g, owner, now, arg):
+        """全服慶典。arg 是等待確認的慶典 id。"""
+        p, cfg, active = snap["player"], self.content.festivals, self.db.festivals(g, now)
+        e = discord.Embed(title="🎆 全服慶典", color=PURPLE,
+                          description=("花風幣施放慶典，全伺服器一起享受！\n"
+                                       f"同一種可以累積，最多 {cfg['max_days']} 天；不同慶典可以同時進行。"))
+        items = []
+        for fid, f in cfg["festivals"].items():
+            end = active.get(fid)
+            full = svc.festival_end(self.content, fid, end, now) is None
+            state = f"🟢 進行中，<t:{end}:R> 結束" + ("（已接近上限，暫時不能再加）" if full else "") if end else "⚪ 沒有進行"
+            e.add_field(name=f"{f['emoji']} {f['name']}", value=f"{f['desc']}\n💰 {f['price']:,} 風幣 · {f['days']} 天\n{state}", inline=False)
+            blocked = full or p["gold"] < f["price"]
+            if arg == fid:
+                items.append(self._btn("festgo", owner, fid, label=f"確定花 {f['price']:,} 施放{f['name']}？", emoji="⚠️",
+                                       style=discord.ButtonStyle.danger, disabled=blocked, row=0))
+            else:
+                items.append(self._btn("festpick", owner, fid, label=f"{'延長' if end else '施放'}{f['name']}", emoji=f["emoji"],
+                                       style=discord.ButtonStyle.primary, disabled=blocked, row=0))
+        e.set_footer(text=f"💰 你有 {p['gold']:,} 風幣 · 施放後會在公告頻道公告")
+        items.append(self._back(owner, row=1))
         return e, items
 
     def _render_activity(self, snap, g, owner, now, arg):
@@ -933,12 +1123,14 @@ class TownCog(commands.Cog):
         return e, items
 
     def _render_visit(self, snap, g, owner, now, arg):
-        """拜訪別人的小鎮：同樣的農場畫面，只有訪客按鈕和重新整理。按鈕的 arg 都是 visit，結果會更新這則訊息。"""
+        """拜訪別人的小鎮：同樣的首頁畫面，只有訪客按鈕和重新整理。按鈕的 arg 都是 visit，結果會更新這則訊息。"""
         e, _ = self._render_home(snap, g, owner, now, arg)
+        e.description = None  # 選職業與礦石補償的提示只給本人看
+        w = self._words(snap)
         e.set_footer(text="你正在拜訪這座小鎮，只有你看得到這則訊息 · 每天 00:00（台灣時間）換日")
         items = [
-            self._btn("water", owner, "visit", label="幫忙澆水", emoji="💧", style=discord.ButtonStyle.primary, row=0),
-            self._btn("pest", owner, "visit", label="除蟲", emoji="🐛", style=discord.ButtonStyle.primary, row=0),
+            self._btn("water", owner, "visit", label=f"幫忙{w['water']}", emoji=w["water_emoji"], style=discord.ButtonStyle.primary, row=0),
+            self._btn("pest", owner, "visit", label=w["pest_fix"], emoji=w["pest_emoji"], style=discord.ButtonStyle.primary, row=0),
             self._btn("like", owner, "visit", label="按讚", emoji="❤️", style=discord.ButtonStyle.primary, row=0),
             self._btn("visit", owner, label="重新整理", emoji="🔄", row=0),
             TownUserSelect(placeholder="🏘️ 換去拜訪別人", row=1),
@@ -946,113 +1138,143 @@ class TownCog(commands.Cog):
         return e, items
 
     def _render_farm(self, snap, g, owner, now, arg):
-        p = snap["player"]
-        e = discord.Embed(title=f"🌱 {p['name']} 的農田", color=GREEN,
+        p, w = snap["player"], self._words(snap)
+        e = discord.Embed(title=f"{w['icon']} {p['name']} 的{w['plot']}", color=GREEN,
                           description=self._plot_lines(snap, now))
-        e.set_footer(text=f"💰 {p['gold']:,} 風幣 · 成熟後放太久會過熟、枯萎；有蟲沒除會降價且稀有變異失效")
+        e.set_footer(text=f"💰 {p['gold']:,} 風幣 · {w['ready']}後放太久會{w['overripe']}、{w['withered']}；{w['pest']}沒處理會降價且稀有變異失效")
         items, any_ready, any_wither, any_pest = [], False, False, False
         for slot in range(1, p["plot_count"] + 1):
+            row = (slot - 1) // 3  # 一排最多 5 顆按鈕，6 格分成兩排
             plot = snap["plots"].get(slot)
             if not plot:
-                items.append(self._btn("plantpick", owner, str(slot), label=f"種第 {slot} 格", emoji="🌱",
-                                       style=discord.ButtonStyle.success, row=0))
+                items.append(self._btn("plantpick", owner, str(slot), label=f"{w['plant']}第 {slot} 格", emoji=w["plant_emoji"],
+                                       style=discord.ButtonStyle.success, row=row))
                 continue
             state, _ = svc.plot_state(self.content, plot, now)
             any_pest |= svc.has_pest(plot, now)
             if state in (svc.FRESH, svc.OVERRIPE):
                 any_ready = True
-                items.append(self._btn("harvest", owner, str(slot), label=f"收成第 {slot} 格", emoji="🧺",
-                                       style=discord.ButtonStyle.primary, row=0))
+                items.append(self._btn("harvest", owner, str(slot), label=f"{w['harvest']}第 {slot} 格", emoji=w["harvest_emoji"],
+                                       style=discord.ButtonStyle.primary, row=row))
             elif state == svc.WITHERED:
                 any_wither = True
-                items.append(self._btn("plantpick", owner, str(slot), label=f"第 {slot} 格枯萎", emoji="🥀",
-                                       disabled=True, row=0))
+                items.append(self._btn("plantpick", owner, str(slot), label=f"第 {slot} 格{w['withered']}", emoji=w["withered_emoji"],
+                                       disabled=True, row=row))
             else:
-                items.append(self._btn("plantpick", owner, str(slot), label=f"第 {slot} 格生長中", emoji="⏳",
-                                       disabled=True, row=0))
+                items.append(self._btn("plantpick", owner, str(slot), label=f"第 {slot} 格{w['growing']}", emoji="⏳",
+                                       disabled=True, row=row))
         any_empty = any(not snap["plots"].get(s) for s in range(1, p["plot_count"] + 1))
         items += [
-            self._btn("plantpick", owner, "all", label="一鍵種植", emoji="🌱",
-                      style=discord.ButtonStyle.success, disabled=not any_empty, row=1),
-            self._btn("harvestall", owner, label="全部收成", emoji="🧺", disabled=not any_ready, row=1),
-            self._btn("pest", owner, "farm", label="除蟲", emoji="🐛", disabled=not any_pest, row=1),
-            self._btn("clearwither", owner, label="清除枯萎", emoji="🥀", disabled=not any_wither, row=1),
-            self._btn("farm", owner, label="重新整理", emoji="🔄", row=2),
-            self._back(owner, row=2),
+            self._btn("plantpick", owner, "all", label=f"一鍵{w['plant']}", emoji=w["plant_emoji"],
+                      style=discord.ButtonStyle.success, disabled=not any_empty, row=2),
+            self._btn("harvestall", owner, label=f"全部{w['harvest']}", emoji=w["harvest_emoji"], disabled=not any_ready, row=2),
+            self._btn("pest", owner, "farm", label=w["pest_fix"], emoji=w["pest_emoji"], disabled=not any_pest, row=2),
+            self._btn("clearwither", owner, label=f"清除{w['withered']}", emoji=w["withered_emoji"], disabled=not any_wither, row=2),
+            self._btn("farm", owner, label="重新整理", emoji="🔄", row=3),
+            self._back(owner, row=3),
         ]
         return e, items
 
     def _render_plant(self, snap, g, owner, now, arg):
-        p = snap["player"]
-        held = {cid: 0 for cid in self.content.crops}
+        p, w = snap["player"], self._words(snap)
+        crops = svc.job_crops(self.content, svc.player_job(p))
+        held = {cid: 0 for cid in crops}
         for item_id, qty in self.db.inventory_map(g, owner).items():
             kind, _, rest = item_id.partition(":")
             cid = rest.split(":")[0]
             if kind == "crop" and cid in held:
                 held[cid] += qty
-        lines = [f"{c['emoji']} **{c['name']}** — 種子 {c['seed_price']} 風幣 · {c['grow_hours']} 小時 · 賣 {c['sell_price']} 風幣 · 🎒 背包 {held[cid]} 個"
-                 for cid, c in self.content.crops.items()]
+        lines = [f"{c['emoji']} **{c['name']}** — {w['seed']} {c['seed_price']} 風幣 · {fmt_duration(c['grow_hours'] * svc.HOUR)} · 賣 {c['sell_price']} 風幣 · 🎒 背包 {held[cid]} 個"
+                 for cid, c in crops.items()]
         if arg == "all":
             empty = [s for s in range(1, p["plot_count"] + 1) if not snap["plots"].get(s)]
             n = len(empty)
-            title = f"🌱 一鍵種植：剩下 {n} 塊空地（第 {'、'.join(map(str, empty))} 格）要種什麼？"
+            title = f"{w['plant_emoji']} 一鍵{w['plant']}：剩下 {n} 格{w['empty']}（第 {'、'.join(map(str, empty))} 格）要{w['plant']}什麼？"
             options = [discord.SelectOption(
                 label=f"{c['name']}（{n} 格共 {c['seed_price'] * n:,} 風幣）", value=cid, emoji=c["emoji"],
-                description=f"每格 {c['seed_price']} 風幣 · {c['grow_hours']} 小時成熟 · 賣 {c['sell_price']} 風幣 · 背包 {held[cid]} 個")
-                for cid, c in self.content.crops.items()]
+                description=f"每格 {c['seed_price']} 風幣 · {fmt_duration(c['grow_hours'] * svc.HOUR)}{w['ready']} · 賣 {c['sell_price']} 風幣 · 背包 {held[cid]} 個")
+                for cid, c in crops.items()]
         else:
-            title = f"🌱 第 {arg} 格要種什麼？"
+            title = f"{w['plant_emoji']} 第 {arg} 格要{w['plant']}什麼？"
             options = [discord.SelectOption(label=f"{c['name']}（{c['seed_price']} 風幣）", value=cid, emoji=c["emoji"],
-                                            description=f"{c['grow_hours']} 小時成熟 · 賣 {c['sell_price']} 風幣 · 背包 {held[cid]} 個")
-                       for cid, c in self.content.crops.items()]
+                                            description=f"{fmt_duration(c['grow_hours'] * svc.HOUR)}{w['ready']} · 賣 {c['sell_price']} 風幣 · 背包 {held[cid]} 個")
+                       for cid, c in crops.items()]
         e = discord.Embed(title=title, color=GREEN, description="\n".join(lines))
-        footer = f"💰 你有 {p['gold']:,} 風幣 · 短作物每小時賺比較多，長作物適合過夜"
+        footer = f"💰 你有 {p['gold']:,} 風幣 · 時間短的每小時賺比較多，時間長的適合過夜"
         if arg == "all":
             footer += " · 風幣不夠時從小號的格子開始種"
         e.set_footer(text=footer)
         return e, [
-            TownSelect("plant", owner, arg, options=options, placeholder="選擇要種的作物", row=0),
-            self._btn("farm", owner, label="返回農田", emoji="⬅️", row=1),
+            TownSelect("plant", owner, arg, options=options, placeholder=f"選擇要{w['plant']}的{w['product']}", row=0),
+            self._btn("farm", owner, label=f"返回{w['plot']}", emoji="⬅️", row=1),
         ]
 
-    def _render_mine(self, snap, g, owner, now, arg):
-        p = snap["player"]
-        lv = p["pickaxe_lv"]
-        e = discord.Embed(title=f"⛏️ {p['name']} 的礦坑", color=discord.Color.from_rgb(88, 101, 140))
-        e.add_field(name="目前行程", value=self._mine_line(snap, now), inline=False)
-        lines = []
-        for tid, t in self.content.mines.items():
-            need = svc.trip_min_pickaxe(self.content, tid)
-            line = f"{t['emoji']} **{t['name']}** — {fmt_duration(svc.mine_duration(self.content, tid, lv))} · 挖 {t['rolls']} 次"
-            lines.append(line + (f" · 🔒 需要 Lv{need} 十字鎬" if lv < need else ""))
-        e.add_field(name="路線", value="\n".join(lines), inline=False)
-        ores = [f"{'✅' if lv >= need else '🔒'} {self.content.ores[o]['emoji']} {self.content.ores[o]['name']}：Lv{need} 十字鎬以上才挖得到"
-                for o, need in sorted(svc.ore_min_pickaxe(self.content).items(), key=lambda kv: kv[1])]
-        if ores:
-            e.add_field(name="稀有礦物", value="\n".join(ores), inline=False)
-        e.set_footer(text=f"十字鎬 Lv{lv} · 礦石不會壞，可以慢慢存 · 到商店升級十字鎬")
-        if snap["mining"]:
-            items = [self._btn("minecollect", owner, label="收取", emoji="📦", style=discord.ButtonStyle.success, row=0)]
+    def _render_hall(self, snap, g, owner, now, arg):
+        """鎮公所：職業介紹與轉職。新玩家第一次開小鎮也是先看到這裡。"""
+        p, plots = snap["player"], snap["plots"]
+        first, cur = p["job"] is None, svc.player_job(p)
+        change = self.content.job_change
+        e = discord.Embed(title="🏛️ 鎮公所", color=PURPLE)
+        rules = f"轉職要 **{change['price']:,} 風幣**，之後 {change['cooldown_days']} 天內不能再轉。格子數量與等級、工具、工坊都會保留。"
+        blockers = svc.job_blockers(self.content, p, plots, now)
+        if first:
+            e.description = f"選一個職業吧！**第一次免費**，四種職業賺得差不多，挑喜歡的節奏就好。\n之後{rules}"
         else:
-            items = []
-            for tid, t in self.content.mines.items():
-                need = svc.trip_min_pickaxe(self.content, tid)
-                locked = lv < need
-                items.append(self._btn("minego", owner, tid,
-                                       label=f"{t['name']} {t['hours']}h" + (f"（Lv{need}）" if locked else ""),
-                                       emoji="🔒" if locked else t["emoji"], disabled=locked,
-                                       style=discord.ButtonStyle.primary, row=0))
-        items.append(self._back(owner, row=1))
+            e.description = f"目前職業：**{svc.job_label(self.content, cur)}**\n{rules}"
+        for job, info in self.content.jobs.items():
+            crops = " ".join(c["emoji"] for c in svc.job_crops(self.content, job).values())
+            mark = " ✅ 目前" if job == cur and not first else ""
+            e.add_field(name=f"{info['emoji']} {info['name']}{mark}", value=f"{info['desc']}\n{crops}", inline=False)
+        if blockers:
+            head = "⚠️ 選農夫以外的職業前" if first else "⚠️ 現在還不能轉職"
+            e.add_field(name=head, value="\n".join(f"・{b}" for b in blockers), inline=False)
+        e.set_footer(text=f"💰 你有 {p['gold']:,} 風幣")
+        items = []
+        for job, info in self.content.jobs.items():
+            blocked = bool(blockers) and not (first and job == svc.DEFAULT_JOB)
+            items.append(self._btn("jobpick", owner, job, label=info["name"], emoji=info["emoji"],
+                                   style=discord.ButtonStyle.primary, row=0,
+                                   disabled=blocked or (not first and job == cur)))
+        if not svc.is_newcomer(p, plots):
+            items.append(self._back(owner, row=1))
         return e, items
 
-    def _render_shop(self, snap, g, owner, now, arg):
+    def _render_jobpick(self, snap, g, owner, now, job):
+        """選職業／轉職的確認頁，按下確認才真的改。"""
         p = snap["player"]
-        inv = [i for i in self.db.inventory(g, owner) if not i["item_id"].startswith("goods:")]  # 加工品在貿易商賣
+        first, w, nw = p["job"] is None, self._words(snap), svc.words(self.content, job)
+        change, label = self.content.job_change, svc.job_label(self.content, job)
+        e = discord.Embed(title=f"要{'當' if first else '轉職成 '}{label}嗎？", color=PURPLE)
+        lines = [self.content.jobs[job]["desc"]]
+        if first:
+            lines.append(f"這次免費。之後想換職業要 {change['price']:,} 風幣。")
+        else:
+            lines.append(f"💰 花費 **{change['price']:,} 風幣**，剩下 {max(p['gold'] - change['price'], 0):,}")
+            lines.append(f"⏳ {change['cooldown_days']} 天內不能再轉職")
+        if job != svc.player_job(p):
+            lines.append(f"{nw['icon']} {p['plot_count']} 格{w['plot']} → {p['plot_count']} 格{nw['plot']}，等級不變")
+            old = sum(n for i, n in self.db.inventory_map(g, owner).items() if i.startswith("crop:"))
+            if old:
+                lines.append(f"🎒 背包裡的 {old} 個產物會保留，但別的職業的產物只能賣，不能加工或交任務")
+        e.description = "\n".join(lines)
+        for tier, label_ in ((1, "初級"), (2, "中級"), (3, "高級")):
+            e.add_field(name=f"{label_}加工品", value="\n".join(
+                f"{r['emoji']} {r['name']}" for r in svc.job_recipes(self.content, job).values() if r["tier"] == tier))
+        e.add_field(name=f"{nw['icon']} {nw['product']}", inline=False, value="、".join(
+            f"{c['emoji']}{c['name']}（{fmt_duration(c['grow_hours'] * svc.HOUR)}）"
+            for c in svc.job_crops(self.content, job).values()))
+        confirm = (self._btn("jobinit", owner, job, label=f"確定當{self.content.jobs[job]['name']}", emoji="✅",
+                             style=discord.ButtonStyle.success, row=0) if first else
+                   self._btn("jobgo", owner, job, label=f"確定轉職（{change['price']:,} 風幣）", emoji="⚠️",
+                             style=discord.ButtonStyle.danger, row=0))
+        return e, [confirm, self._btn("hall", owner, label="取消", emoji="⬅️", row=0)]
+
+    def _render_shop(self, snap, g, owner, now, arg):
+        p, w = snap["player"], self._words(snap)
+        inv = [i for i in self.db.inventory(g, owner) if not i["item_id"].startswith(("goods:", "packet:"))]  # 加工品在貿易商賣，紅包不能賣
         common = [i for i in inv if not i["rare"]]
         rare = [i for i in inv if i["rare"]]
-        common_total = sum(i["total"] for i in common)
-        crop_total = sum(i["total"] for i in common if i["item_id"].startswith("crop:"))
-        ore_total = common_total - crop_total
+        crop_total = sum(i["total"] for i in common)
         e = discord.Embed(title="🏪 商店", color=discord.Color.gold())
 
         def listing(items, limit=10):
@@ -1062,21 +1284,18 @@ class TownCog(commands.Cog):
             return "\n".join(lines)
 
         if not inv:
-            e.add_field(name="🎒 可賣出", value="背包是空的，去收成或挖礦吧！", inline=False)
+            e.add_field(name="🎒 可賣出", value=f"背包是空的，去{w['harvest']}一些{w['product']}吧！", inline=False)
         if crop_total:
-            e.add_field(name=f"🧺 普通作物（共 {crop_total:,} 風幣）",
-                        value=listing([i for i in common if i["item_id"].startswith("crop:")]), inline=False)
-        if ore_total:
-            e.add_field(name=f"⛏️ 普通礦物（共 {ore_total:,} 風幣）",
-                        value=listing([i for i in common if i["item_id"].startswith("ore:")]), inline=False)
+            e.add_field(name=f"🧺 普通產物（共 {crop_total:,} 風幣）",
+                        value=listing(common), inline=False)
         if rare:
             e.add_field(name=f"⭐ 稀有物品（共 {sum(i['total'] for i in rare):,} 風幣）", value=listing(rare), inline=False)
         plot_price = svc.next_plot_price(self.content, p["plot_count"])
         nxt_pick = svc.next_pickaxe(self.content, p["pickaxe_lv"])
-        e.add_field(name="🟫 田地", value=f"{p['plot_count']} / {self.max_plots} 塊"
-                    + (f"，下一塊 {plot_price:,} 風幣" if plot_price
+        e.add_field(name=f"🟫 {w['plot']}", value=f"{p['plot_count']} / {self.max_plots} 格"
+                    + (f"，下一格 {plot_price:,} 風幣" if plot_price
                        else "（已全部解鎖）" if p["plot_count"] >= self.max_plots else "（目前無法解鎖）"))
-        e.add_field(name="⛏️ 十字鎬", value=f"Lv{p['pickaxe_lv']}"
+        e.add_field(name=f"{w['tool_emoji']} {w['tool']}", value=f"Lv{p['pickaxe_lv']}"
                     + (f"，升級 {nxt_pick['price']:,} 風幣" + (f"\n下一級：{nxt_pick['unlocks']}" if nxt_pick.get("unlocks") else "")
                        if nxt_pick else "（最高等級）"))
         tiers_cfg = self.content.settings["plot_tiers"]
@@ -1089,15 +1308,15 @@ class TownCog(commands.Cog):
                 cur_name = svc.plot_tier(self.content, cur)["name"] or "一般"
                 if nxt:
                     upgrades.append((slot, cur_name, nxt))
-                    lines.append(f"`{slot}` {cur_name} → {nxt['emoji']}{nxt['name']}（收成 ×{nxt['yield_mult']}）{nxt['price']:,} 風幣")
+                    lines.append(f"`{slot}` {cur_name} → {nxt['emoji']}{nxt['name']}（{w['harvest']} ×{nxt['yield_mult']}）{nxt['price']:,} 風幣")
                 else:
                     lines.append(f"`{slot}` {self._tier_tag(cur).strip()}（已滿級）")
-            e.add_field(name="🌾 農田升級", value="\n".join(lines), inline=False)
+            e.add_field(name=f"⬆️ {w['plot']}升級", value="\n".join(lines), inline=False)
         else:
-            e.add_field(name="🌾 農田升級", inline=False,
-                        value=f"解鎖全部 {tiers_cfg['require_plots']} 塊田後開放（目前 {p['plot_count']} 塊）："
+            e.add_field(name=f"⬆️ {w['plot']}升級", inline=False,
+                        value=f"擁有 {tiers_cfg['require_plots']} 格後開放（目前 {p['plot_count']} 格）："
                               + "、".join(f"{t['name']} ×{t['yield_mult']}" for t in tiers_cfg["tiers"]))
-        e.set_footer(text=f"💰 你有 {p['gold']:,} 風幣 · 稀有物品：金色／巨大／彩虹作物、金礦、寶石、秘銀、星辰石")
+        e.set_footer(text=f"💰 你有 {p['gold']:,} 風幣 · 稀有物品：金色／巨大／彩虹產物")
         items = []
         if inv:
             options = [discord.SelectOption(label=f"{'⭐' if i['rare'] else ''}{i['name']} ×{i['qty']}"[:100],
@@ -1107,39 +1326,36 @@ class TownCog(commands.Cog):
             items.append(TownSelect("sell", owner, options=options, placeholder="選擇要賣出的物品", row=0))
         items += [
             self._btn("sellcrops", owner,
-                      label=f"賣出普通作物（{crop_total:,} 風幣）" if crop_total else "沒有普通作物",
+                      label=f"賣出普通產物（{crop_total:,} 風幣）" if crop_total else "沒有普通產物",
                       emoji="🧺", style=discord.ButtonStyle.success, disabled=not crop_total, row=1),
-            self._btn("sellores", owner,
-                      label=f"賣出普通礦物（{ore_total:,} 風幣）" if ore_total else "沒有普通礦物",
-                      emoji="⛏️", style=discord.ButtonStyle.success, disabled=not ore_total, row=1),
             self._btn("sellall", owner, label="全部賣出（含稀有）", emoji="💰", disabled=not inv, row=1),
         ]
         if upgrades:
             options = [discord.SelectOption(label=f"第 {slot} 格：{cur} → {nxt['name']}（{nxt['price']:,} 風幣）",
                                             value=str(slot), emoji=nxt["emoji"],
-                                            description=f"之後這塊田收成 ×{nxt['yield_mult']}")
+                                            description=f"之後這一格{w['harvest']} ×{nxt['yield_mult']}")
                        for slot, cur, nxt in upgrades]
-            items.append(TownSelect("plotup", owner, options=options, placeholder="🌾 選擇要升級的農田", row=2))
+            items.append(TownSelect("plotup", owner, options=options, placeholder=f"⬆️ 選擇要升級的{w['plot']}", row=2))
         items += [
-            self._btn("unlock", owner, label=f"解鎖田地（{plot_price:,} 風幣）" if plot_price else "田地已滿",
+            self._btn("unlock", owner, label=f"解鎖{w['plot']}（{plot_price:,} 風幣）" if plot_price else f"{w['plot']}已滿",
                       emoji="🟫", disabled=plot_price is None, row=3),
-            self._btn("pickaxe", owner, label=f"十字鎬 Lv{nxt_pick['level']}（{nxt_pick['price']:,} 風幣）" if nxt_pick else "十字鎬已滿級",
-                      emoji="⛏️", disabled=nxt_pick is None, row=3),
+            self._btn("pickaxe", owner, label=f"{w['tool']} Lv{nxt_pick['level']}（{nxt_pick['price']:,} 風幣）" if nxt_pick else f"{w['tool']}已滿級",
+                      emoji=w["tool_emoji"], disabled=nxt_pick is None, row=3),
             self._back(owner, row=3),
         ]
         return e, items
 
     def _render_workshop(self, snap, g, owner, now, arg):
-        p = snap["player"]
+        p, w = snap["player"], self._words(snap)
         W = self.content.workshop
-        recipes = W["recipes"]
+        recipes = svc.job_recipes(self.content, svc.player_job(p))
         e = discord.Embed(title=f"🏭 {p['name']} 的工坊", color=BROWN)
         if not p["workshop_slots"]:
-            e.description = ("把作物和礦石做成更值錢的**加工品**，再拿去「🧳 貿易商」賣。\n"
-                             "過熟、有蟲的作物也算全價，最適合拿來加工！\n"
+            e.description = (f"把{w['product']}做成更值錢的**加工品**，再拿去「🧳 貿易商」賣。\n"
+                             f"{w['overripe']}、{w['pest']}的{w['product']}也算全價，最適合拿來加工！\n"
                              f"解鎖工坊需要 **{W['unlock_price']:,} 風幣**。")
             e.add_field(name="配方預覽", inline=False, value="\n".join(
-                f"{r['emoji']} {r['name']}（Lv{r['min_pickaxe']} 十字鎬）" for r in recipes.values()))
+                f"{r['emoji']} {r['name']}（Lv{r['min_pickaxe']} {w['tool']}）" for r in recipes.values()))
             e.set_footer(text=f"💰 你有 {p['gold']:,} 風幣")
             return e, [
                 self._btn("wsunlock", owner, label=f"解鎖工坊（{W['unlock_price']:,} 風幣）", emoji="🏭",
@@ -1154,12 +1370,11 @@ class TownCog(commands.Cog):
             row = ws.get(s)
             if s > p["workshop_slots"]:
                 cfg = next(c for c in W["slots"] if c["slot"] == s)
-                ores = "、".join(f"{self.content.ores[o]['emoji']}{self.content.ores[o]['name']} ×{n}" for o, n in cfg["ores"].items())
-                lines.append(f"`{s}` 🔒 未解鎖（{cfg['price']:,} 風幣 ＋ {ores}）")
+                lines.append(f"`{s}` 🔒 未解鎖（{cfg['price']:,} 風幣）")
             elif not row:
                 lines.append(f"`{s}` 🟫 空閒")
             else:
-                r = recipes[row["recipe_id"]]
+                r = W["recipes"][row["recipe_id"]]  # 轉職前開始做的可能是舊職業的配方
                 state = (f"<t:{row['ready_at']}:R> 完成" if now < row["ready_at"] else "✅ 做好了，可以領取")
                 lines.append(f"`{s}` {r['emoji']} {r['name']} — {state}")
         e.add_field(name="🔧 製作槽", value="\n".join(lines), inline=False)
@@ -1175,7 +1390,7 @@ class TownCog(commands.Cog):
             for rid, r in group:
                 mats, short = [], []
                 for inp, n in r["inputs"].items():
-                    info, have = svc.input_info(self.content, inp), svc.input_have(self.content, inp, inv)
+                    info, have = svc.input_info(self.content, inp), svc.input_have(inp, inv)
                     mats.append(f"{info['emoji']}{info['name']} ×{n}（有 {have}）")
                     if have < n:
                         short.append(f"{info['name']}×{n - have}")
@@ -1188,10 +1403,10 @@ class TownCog(commands.Cog):
                         label=f"{r['name']}（{fmt_duration(r['hours'] * svc.HOUR)}）", value=rid, emoji=r["emoji"],
                         description=(("材料足夠" if not short else "還缺 " + "、".join(short))
                                      + f" · 基準 {r['base_price']:,} 風幣 · 背包 {held} 個")[:100]))
-            head = label + (f"（🔒 需要 Lv{need_lv} 十字鎬）" if locked else "")
+            head = label + (f"（🔒 需要 Lv{need_lv} {w['tool']}）" if locked else "")
             e.add_field(name=head, value="\n".join(rows)[:1024], inline=False)
         quals = W["qualities"]
-        e.set_footer(text="過熟、有蟲的作物也算全價，先用品質最差的 · 有突變的作物不會被用掉\n品質（開始製作時決定）："
+        e.set_footer(text=f"{w['overripe']}、{w['pest']}的也算全價，先用品質最差的 · 有突變的不會被用掉\n品質（開始製作時決定）："
                           + " · ".join(f"{q['emoji']}{q['name']} {q['weight']:g}%（×{q['price_mult']:g}）" for q in quals.values()))
         done = any(now >= r["ready_at"] for r in ws.values())
         nxt = svc.next_workshop_slot(self.content, p["workshop_slots"])
@@ -1200,8 +1415,7 @@ class TownCog(commands.Cog):
             items.append(TownSelect("craft", owner, options=options, row=0, disabled=free <= 0,
                                     placeholder="🏭 選擇要製作的加工品" if free > 0 else "製作槽都在忙，等做好並領取後再來"))
         if nxt:
-            ores = "、".join(f"{self.content.ores[o]['name']}×{n}" for o, n in nxt["ores"].items())
-            slot_label = f"加製作槽（{nxt['price']:,} 風幣＋{ores}）"
+            slot_label = f"加製作槽（{nxt['price']:,} 風幣）"
         else:
             slot_label = "製作槽已滿"
         items += [
@@ -1217,11 +1431,14 @@ class TownCog(commands.Cog):
     def _render_trader(self, snap, g, owner, now, arg):
         sel, confirm = arg if isinstance(arg, tuple) else (arg, False)
         W = self.content.workshop
-        recipes, quals = W["recipes"], W["qualities"]
+        quals, job = W["qualities"], svc.player_job(snap["player"])
+        inv = self.db.inventory_map(g, owner)
+        # 自己職業的配方，加上背包裡還有的其他加工品（轉職前做的、停產的）
+        recipes = {rid: r for rid, r in W["recipes"].items()
+                   if self.content.recipe_job.get(rid) == job or any(inv.get(f"goods:{rid}:{q}") for q in quals)}
         if sel not in recipes:
             sel, confirm = None, False
-        inv = self.db.inventory_map(g, owner)
-        reserve = self.db.quest_reserve(g, now)
+        reserve = self.db.quest_reserve(g, job, now)
         rng_pct = W["market"]["range_pct"]
         today = svc.market_day(now)
         pct = {rid: svc.market_pct(self.content, g, rid, today) for rid in recipes}
@@ -1303,7 +1520,7 @@ class TownCog(commands.Cog):
         kind = arg if arg in RANK_KINDS else "assets"
         emoji, title, unit = RANK_KINDS[kind]
         rows = self.db.leaderboard(g, kind, now)
-        lines = [f"{MEDALS[i] if i < 3 else f'`{i + 1}.`'} <@{r['user_id']}> — {r['v']:,} {unit}" for i, r in enumerate(rows)]
+        lines = [f"{MEDALS[i] if i < 3 else f'`{i + 1}.`'} {self.content.jobs[svc.player_job(r)]['emoji']} <@{r['user_id']}> — {r['v']:,} {unit}" for i, r in enumerate(rows)]
         e = discord.Embed(title=f"🏆 {title}排行榜", color=discord.Color.gold(),
                           description="\n".join(lines) if lines else "還沒有人上榜，快去努力吧！")
         if kind == "weekly":
@@ -1318,11 +1535,12 @@ class TownCog(commands.Cog):
     def _render_quest(self, snap, g, owner, now, arg):
         quests = self.content.quests
         rars = quests["rarities"]
-        board = self.db.quest_board(g)
+        job, w = svc.player_job(snap["player"]), self._words(snap)
+        board = self.db.quest_board(g, job)
         inv = self.db.inventory_map(g, owner)
         odds = " · ".join(f"{r['emoji']}{r['name']} {r['weight']:g}%" for r in rars.values())
-        e = discord.Embed(title="📜 任務牆", color=discord.Color.from_rgb(166, 124, 82),
-                          description=f"全伺服器共用，**誰先交付誰拿獎勵**！\n{odds}")
+        e = discord.Embed(title=f"📜 {svc.job_label(self.content, job)}的任務牆", color=discord.Color.from_rgb(166, 124, 82),
+                          description=f"全伺服器的{self.content.jobs[job]['name']}共用，**誰先交付誰拿獎勵**！\n{odds}")
         buttons = []
         for slot in range(1, quests["slots"] + 1):
             q = board.get(slot)
@@ -1345,8 +1563,8 @@ class TownCog(commands.Cog):
                     for r, h in zip(q["requirements"], have):
                         info = svc.requirement_info(self.content, r["match"])
                         mark = "✅" if h >= r["qty"] else "▫️"
-                        owned = svc.requirement_owned(r["match"], inv)
-                        unfresh = svc.requirement_unfresh(r["match"], inv)
+                        owned = svc.requirement_owned(self.content, r["match"], inv)
+                        unfresh = svc.requirement_unfresh(self.content, r["match"], inv)
                         extra = f"，另有 {unfresh} 個不新鮮的不能交" if unfresh else ""
                         lines.append(f"{mark} {info['emoji']} {info['name']} ×{r['qty']}（你有 {owned}{extra}）")
                     if ok and svc.has_wildcard(q["requirements"]):
@@ -1358,12 +1576,17 @@ class TownCog(commands.Cog):
                                      disabled=not can, row=row) if q else
                            self._btn("quest", owner, f"wait{slot}", label=f"交付 {slot}", emoji="📦",
                                      disabled=True, row=row))
-        e.set_footer(text=f"被完成的格子 {quests['cooldown_minutes']} 分鐘後補上新任務 · 作物只收 100% 新鮮的 · "
-                          f"「任意」需求依實際交出的作物計價，先用最便宜的")
+        e.set_footer(text=f"被完成的格子 {quests['cooldown_minutes']} 分鐘後補上新任務 · {w['product']}只收 100% 新鮮的 · "
+                          f"「任意」需求依實際交出的東西計價，先用最便宜的")
         return e, buttons + [
             self._btn("quest", owner, label="重新整理", emoji="🔄", row=2),
             self._back(owner, row=2),
         ]
+
+    @staticmethod
+    def _title_name(a):
+        """成就頁顯示的名稱；限定稱號加上「－2027新春限定」（裝備在小鎮標題時不加）。"""
+        return a["name"] + (f"－{a['suffix']}" if a.get("suffix") else "")
 
     def _render_ach(self, snap, g, owner, now, arg):
         p = snap["player"]
@@ -1376,39 +1599,49 @@ class TownCog(commands.Cog):
         for cat, label in ACH_CATEGORIES.items():
             lines = []
             for aid, a in achs.items():
-                if a["category"] != cat:
+                if a["category"] != cat or (a.get("retired") and aid not in earned):
                     continue
                 if aid in earned:
-                    lines.append(f"✅ {a['emoji']} **{a['name']}** — {a['desc']}")
+                    lines.append(f"✅ {a['emoji']} **{self._title_name(a)}** — {a['desc']}")
                 else:
                     lines.append(f"🔒 {a['emoji']} {a['name']} — {a['desc']}"
                                  f"（{min(stats.get(a['stat'], 0), a['count']):,}/{a['count']:,}）")
             if lines:
                 done = sum(1 for aid, a in achs.items() if a["category"] == cat and aid in earned)
-                total = sum(1 for a in achs.values() if a["category"] == cat)
+                total = sum(1 for aid, a in achs.items() if a["category"] == cat and (aid in earned or not a.get("retired")))
                 e.add_field(name=f"{label}（{done}/{total}）", value="\n".join(lines)[:1024], inline=False)
-        e.set_footer(text=f"已解鎖 {len(earned)} / {len(achs)} · 裝備的稱號會顯示在你的小鎮標題")
+        e.set_footer(text=f"已解鎖 {len(earned)} / {sum(1 for aid, a in achs.items() if aid in earned or not a.get('retired'))} · 裝備的稱號會顯示在你的小鎮標題")
         items = []
         if earned:
             # Select 最多 25 個選項：「不顯示」+ 清單中排在最後（通常最難）的 24 個
             mine = [aid for aid in achs if aid in earned][-24:]
             options = [discord.SelectOption(label="不顯示稱號", value="none", emoji="➖")]
-            options += [discord.SelectOption(label=achs[aid]["name"], value=aid, emoji=achs[aid]["emoji"],
+            options += [discord.SelectOption(label=self._title_name(achs[aid]), value=aid, emoji=achs[aid]["emoji"],
                                              description=achs[aid]["desc"], default=aid == p.get("title"))
                         for aid in mine]
             items.append(TownSelect("title", owner, options=options, placeholder="選擇要裝備的稱號", row=0))
         items.append(self._back(owner, row=1))
         return e, items
 
+    def _render_bag(self, snap, g, owner, now, arg):
+        ev = ev_svc.current_event(self.content, now) if self._is_activity_guild(g) else None
+        items = []
+        if ev and ev["type"] == "redpacket":
+            held = sum(self.act.redpacket.state(g, owner, ev, now)["packets"].values())
+            if held:
+                items += self._open_packet_buttons(owner, held, "_bag", 0)
+        return self.render_bag(g, owner, now), items + [self._back(owner, row=1)]
+
     def render_bag(self, g, owner, now):
         inv = self.db.inventory(g, owner, now)
         e = discord.Embed(title="🎒 你的背包", color=GREEN)
         if not inv:
-            e.description = "背包是空的。收成和挖礦得到的東西都會放在這裡。"
+            e.description = "背包是空的。收成和加工得到的東西都會放在這裡。"
             return e
-        lines = [f"{i['emoji']} {'⭐' if i['rare'] else ''}{i['name']} ×{i['qty']} — 單價 {i['price']:,} 風幣" for i in inv]
+        lines = [f"{i['emoji']} {'⭐' if i['rare'] else ''}{i['name']} ×{i['qty']} — "
+                 + ("打開可以得到風點" if i["item_id"].startswith("packet:") else f"單價 {i['price']:,} 風幣") for i in inv]
         e.description = "\n".join(lines)[:4000]
-        e.set_footer(text=f"總價值約 {sum(i['total'] for i in inv):,} 風幣 · 作物、礦物到「🏪 商店」賣，"
+        e.set_footer(text=f"總價值約 {sum(i['total'] for i in inv):,} 風幣 · 產物到「🏪 商店」賣，"
                               "加工品到「🧳 貿易商」賣（價格是今天的行情）")
         return e
 

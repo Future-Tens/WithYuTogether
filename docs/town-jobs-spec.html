@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小鎮 v1.6 職業與鎮公所規格</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+/* Layout: single reading column with a sticky section nav; part 1 = player guide, part 2 = dev spec */
+:root {
+  --bg: #f2f5ec;
+  --surface: #ffffff;
+  --sunken: #e7ecdf;
+  --fg: #1e271b;
+  --muted: #5b6656;
+  --line: #d3dacb;
+  --accent: #3b7a37;
+  --accent-soft: #dcebd5;
+  --ore: #4f6189;
+  --ore-soft: #dfe4f0;
+  --gold: #a87b0c;
+  --gold-soft: #f5ead0;
+  --warn: #b0502c;
+  --warn-soft: #f6e0d6;
+  --embed: #2b2d31;
+  --embed-fg: #dbdee1;
+  --embed-muted: #949ba4;
+  --btn: #4e5058;
+  --font-display: "LXGW WenKai TC", "Noto Serif TC", serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131911; --surface: #1b2318; --sunken: #222b1f; --fg: #e2e9da; --muted: #9aa692;
+    --line: #333f2e; --accent: #82c274; --accent-soft: #263a22; --ore: #9fb2dc; --ore-soft: #232b3d;
+    --gold: #e3bb52; --gold-soft: #3a3019; --warn: #e48a66; --warn-soft: #3d241b;
+    --embed: #2b2d31; --embed-fg: #dbdee1; --embed-muted: #949ba4; --btn: #4e5058;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131911; --surface: #1b2318; --sunken: #222b1f; --fg: #e2e9da; --muted: #9aa692;
+  --line: #333f2e; --accent: #82c274; --accent-soft: #263a22; --ore: #9fb2dc; --ore-soft: #232b3d;
+  --gold: #e3bb52; --gold-soft: #3a3019; --warn: #e48a66; --warn-soft: #3d241b;
+  --embed: #2b2d31; --embed-fg: #dbdee1; --embed-muted: #949ba4; --btn: #4e5058;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+}
+.wrap {
+  max-width: 920px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 80px;
+}
+header.hero { padding-block: 56px 28px; display: grid; gap: 14px; }
+.eyebrow { font-size: 13px; letter-spacing: .08em; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; letter-spacing: .02em; }
+.chip.green { background: var(--accent-soft); color: var(--accent); }
+.chip.ore { background: var(--ore-soft); color: var(--ore); }
+.chip.gold { background: var(--gold-soft); color: var(--gold); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.3; margin: 0; }
+h1 { font-size: clamp(34px, 6vw, 52px); }
+h1 code { font-family: var(--font-mono); font-size: .62em; color: var(--accent); background: var(--accent-soft); padding: 2px 10px; border-radius: 8px; vertical-align: middle; }
+.lede { font-size: 18px; color: var(--muted); max-width: 40em; margin: 0; }
+nav.toc {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 10px max(16px, env(safe-area-inset-left, 0px));
+  overflow-x: auto; white-space: nowrap;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+nav.toc a { color: var(--muted); text-decoration: none; font-size: 14px; padding: 4px 10px; border-radius: 6px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--fg); background: var(--sunken); outline: none; }
+nav.toc .sep { color: var(--line); margin-inline: 4px; }
+.part { margin-top: 56px; display: grid; gap: 14px; }
+.part-label { font-size: 13px; letter-spacing: .12em; color: var(--accent); font-weight: 700; }
+.part > h2 { font-size: clamp(28px, 4.5vw, 36px); }
+section { margin-top: 40px; display: grid; gap: 14px; scroll-margin-top: 64px; min-width: 0; }
+section h3 { font-size: 24px; }
+section h4 { margin: 8px 0 0; font-size: 16px; }
+p { margin: 0; max-width: 42em; }
+ul, ol { margin: 0; padding-left: 1.3em; max-width: 42em; display: grid; gap: 4px; }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--sunken); padding: 1px 6px; border-radius: 4px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+.day { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.day .slot { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.day .time { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 600; }
+.day .slot strong { font-size: 15.5px; }
+.day .slot span { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.wrap-ok { white-space: normal; min-width: 14em; }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 500; color: var(--muted); font-size: 13px; background: var(--sunken); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 13.5px; }
+
+.stages { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.stages div { padding: 12px 14px; display: grid; gap: 2px; font-size: 14px; }
+.stages b { font-size: 15px; }
+.stages .s0 { background: var(--sunken); }
+.stages .s1 { background: var(--accent-soft); }
+.stages .s2 { background: var(--gold-soft); }
+.stages .s3 { background: var(--warn-soft); }
+@media (max-width: 620px) { .stages { grid-template-columns: 1fr 1fr; } }
+
+.mut { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.mut div { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.mut .pct { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.mut b { font-size: 16px; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; max-width: 46em; }
+.callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+
+/* Discord-style embed mockups: deliberately fixed dark palette, mimicking a chat client */
+.mocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.mock { min-width: 0; display: grid; gap: 6px; }
+.mock .cap { font-size: 13px; color: var(--muted); }
+.embed { background: #313338; border-radius: 8px; padding: 12px; color: var(--embed-fg); font-size: 14px; line-height: 1.55; }
+.embed .card { background: var(--embed); border-left: 4px solid #57a84b; border-radius: 4px; padding: 10px 14px; display: grid; gap: 6px; }
+.embed .card.visit { border-left-color: #5865f2; }
+.embed .ttl { font-weight: 700; color: #f2f3f5; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.embed .ln { color: var(--embed-fg); }
+.embed .dim { color: var(--embed-muted); font-size: 13px; }
+.embed .hr { height: 1px; background: #3f4147; margin: 2px 0; }
+.embed .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.embed .b { background: var(--btn); color: #fff; border-radius: 4px; padding: 4px 10px; font-size: 13px; }
+.embed .b.ok { background: #248046; }
+.embed .b.off { opacity: .45; }
+
+pre { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+pre .c { color: var(--muted); }
+
+.decisions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.decisions div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.decisions .k { font-size: 12.5px; color: var(--muted); letter-spacing: .04em; }
+.decisions .v { font-weight: 500; }
+
+.phases { display: grid; gap: 10px; }
+.phases div { display: grid; grid-template-columns: 7.5em 1fr; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.phases div:last-child { border-bottom: 0; }
+.phases .p { font-weight: 700; font-family: var(--font-display); font-size: 17px; }
+@media (max-width: 520px) { .phases div { grid-template-columns: 1fr; gap: 2px; } }
+
+footer { margin-top: 64px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+<style>pre{overflow-x:auto;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0;font-size:13.5px;line-height:1.6}pre code{background:none;padding:0}.tbl{min-width:0}</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero"><div class="eyebrow"><span class="chip green">已定案</span><span class="chip gold">已實作，尚未上線</span><span>v1.6</span><span>2026-12-24</span></div>
+<h1>小鎮職業與鎮公所</h1>
+<p class="lede">玩家選擇當農夫、漁夫、牧場主或礦工，之後可以在鎮公所花 50,000 風幣轉職。不重置存檔，四種職業各自獨立，一個人也能玩完整套內容。共用的礦坑會移除，挖礦變成礦工專屬。</p></header>
+<nav class="toc" aria-label="章節"><a href="#decide">決策</a><a href="#flow">流程</a><a href="#hall">鎮公所</a><a href="#minecut">移除礦坑</a><a href="#products">產物</a><a href="#recipes">工坊</a><a href="#quests">任務牆</a><a href="#other">其他系統</a><span class="sep">|</span><a href="#ui">畫面</a><a href="#schema">資料表</a><a href="#json">JSON</a><a href="#rules">程式</a><a href="#edge">邊界情況</a><a href="#steps">實作順序</a><a href="#check">驗收</a></nav>
+
+<section id="decide"><h3>決策</h3>
+<h4>已定案</h4><ul><li>不重置，現有進度全部保留。</li><li>職業各自獨立：各有產物、配方和任務，不需要向別的職業買材料。</li><li>轉職費 50,000 風幣，冷卻 7 天。</li><li>移除大家共用的礦坑，挖礦變成礦工專屬。</li><li>現有礦石依商店原價換成風幣，工坊配方重新設計。</li><li>開局從 2 格改成 3 格，上限從 5 格改成 6 格。</li><li>任務牆維持每面 6 格，完成後補新任務的時間從 30 分鐘改成 5 分鐘。</li><li>現有玩家可以免費選一次職業，不限期。</li></ul>
+<h4>實作細節</h4>
+<div class="tbl"><table><thead><tr><th>項目</th><th>做法</th><th>原因</th></tr></thead><tbody><tr><td>冷卻起算</td><td>從付費轉職成功起算，第一次免費選擇不算</td><td>50,000 風幣本身已經夠慎重</td></tr><tr><td>轉職條件</td><td>所有格子要清空</td><td>避免同一座場地混著兩種職業的東西</td></tr><tr><td>礦工的玩法</td><td class="wrap-ok">跟其他職業一樣用格子，產出原本的 7 種礦石；沒有另外的挖礦行程</td><td>保留行程的話，礦工會比別人多一份收入</td></tr><tr><td>十字鎬</td><td>改成各職業的「工具」，等級保留，只用來解鎖配方</td><td>玩家花過錢，不該作廢</td></tr><tr><td>任務牆</td><td>每個職業各一面，各 6 格</td><td>共用一面會充滿自己做不了的任務</td></tr><tr><td>格子價格</td><td class="wrap-ok">第 4 格 1,000、第 5 格 2,500、第 6 格 5,000</td><td class="wrap-ok">沿用原本第 4、5 格的價格，第 6 格照原本的漲幅</td></tr><tr><td>場地升級</td><td>擁有 5 格後開放（不變）</td><td>已經在升級的 5 格玩家不會被卡住</td></tr><tr><td>上線方式</td><td>四種職業同一版推出</td><td class="wrap-ok">分批推出的話，先選的人之後想換新職業就得付 50,000</td></tr></tbody></table></div>
+</section>
+
+<section id="flow"><h3>選擇職業</h3>
+<h4>新玩家</h4><ol><li>輸入 <code>/小鎮</code>，看到四種職業的介紹和按鈕。</li><li>按下職業後出現確認畫面，寫明「之後轉職要 50,000 風幣」。</li><li>確認後進入首頁，開局是 3 格、100 風幣。</li></ol>
+<h4>現有玩家</h4><ul><li>首頁上方提示：「🏛️ 鎮公所開張了！你可以免費選一次職業。」按鈕一直都在，不限期。</li><li>選農夫可以直接確認；選其他職業要先清空格子。</li><li>還沒選的人，所有規則都當作農夫。</li></ul></section>
+
+<section id="hall"><h3>鎮公所與轉職</h3>
+<p>首頁第 1 排原本「⛏️ 礦坑」的位置換成「🏛️ 鎮公所」，顯示目前職業、四種職業介紹、費用和冷卻剩餘時間。</p>
+<h4>付費轉職條件</h4><ol><li>選的是不同職業。</li><li>距離上次付費轉職滿 7 天（168 小時）。</li><li>所有格子都是空的。生長中的要等，可收的要收，壞掉的要清除。</li><li>有 50,000 風幣。</li></ol>
+<p>不符合時按鈕停用，並列出還差什麼。符合時先進確認頁，再按紅色按鈕才扣款。</p>
+<h4>轉職後哪些東西會留下</h4>
+<div class="tbl"><table><thead><tr><th>項目</th><th>轉職後</th></tr></thead><tbody><tr><td>格子數量與等級</td><td class="wrap-ok"><b>完整繼承</b>。第 3 格是大型農田，就變成第 3 格大型魚塘</td></tr><tr><td>風幣、工具等級、工坊製作槽</td><td>保留，例如 Lv3 鋤頭變成 Lv3 釣竿</td></tr><tr><td>簽到、人氣、成就、稱號</td><td>保留</td></tr><tr><td>背包裡的舊產物</td><td>保留，可以到商店賣，但舊職業的配方不能再做</td></tr><tr><td>背包裡的加工品</td><td>保留，可以到貿易商賣</td></tr><tr><td>製作中的加工品</td><td>不受影響，時間到照常領取</td></tr><tr><td>任務牆</td><td>換成新職業的任務牆</td></tr></tbody></table></div>
+<div class="callout">新版把格子、工具和工坊全部升滿約需 104,600 風幣，轉職費約是它的一半。六格都是大型、每天回來 2～5 次的玩家，光靠格子每天約淨賺 6,500～7,700 風幣，存 50,000 大約要 7～8 天，跟 7 天冷卻差不多。</div></section>
+
+<section id="minecut"><h3>移除礦坑</h3>
+<h4>礦石補償</h4>
+<p>改版後第一次啟動時，在同一個交易裡完成：</p>
+<ol><li>每位玩家的 <code>ore:*</code> 依現在的商店售價 100% 換成風幣，然後刪除礦石。</li><li>進行中的礦坑行程視為已挖完：照原規則抽礦石和寶箱，直接換成風幣，然後刪除行程。</li><li>風幣用 <code>_add_gold(..., "ore_comp")</code> 發放。每週收入排行榜排除這個原因，免得被補償洗版。</li></ol>
+<p>單價：石頭 2、銅礦 8、鐵礦 15、金礦 40、寶石 120、秘銀 200、星辰石 500。玩家下次打開 <code>/小鎮</code> 時會看到補償金額，和免費選職業的提示放在一起。</p>
+<h4>為什麼是 100%</h4>
+<p>依本機資料庫統計（最後一筆紀錄是 2026-12-10）：</p>
+<div class="tbl"><table><thead><tr><th>項目</th><th>數字</th></tr></thead><tbody><tr><td>持有礦石的玩家</td><td>7 人</td></tr><tr><td>補償總額</td><td>228,495 風幣，不含進行中的 13 趟行程</td></tr><tr><td>個人最高</td><td class="wrap-ok">58,487 風幣，前 4 名都在 40,000 以上</td></tr><tr><td>全服現有風幣</td><td>約 330,000 風幣</td></tr></tbody></table></div>
+<p>原價補償已經會讓全服風幣增加約 69%，其中 3 人光靠補償就付得起轉職費。如果補償 1.5 倍，會增加約 104%。</p>
+<h4>對收入的影響</h4>
+<div class="tbl"><table><thead><tr><th>玩家</th><th>目前礦坑最高收入</th><th>拿掉後</th></tr></thead><tbody><tr><td>新手（Lv1、2 格一般田）</td><td>深層每小時約 72</td><td class="wrap-ok">開局 3 格，全種小白菜每小時約 60（原本 2 格是 40）</td></tr><tr><td>滿級（Lv3、5 格大型）</td><td>地心每小時約 239，一天 2 趟約 5,150</td><td class="wrap-ok">5 格每天約 5,400～6,400；解鎖並升滿第 6 格後約 6,500～7,700</td></tr></tbody></table></div>
+<p>滿級玩家少賺的部分可以抑制通膨；新手開局多 1 格，補回一部分礦坑收入。</p>
+<h4>連帶調整</h4>
+<div class="tbl"><table><thead><tr><th>項目</th><th>調整</th></tr></thead><tbody><tr><td>工具</td><td class="wrap-ok">保留 500、1,500 風幣的升級價，解鎖中級和高級配方。拿掉稀有機率、縮短時間、解鎖地心等礦坑效果</td></tr><tr><td>工坊第 2 槽</td><td class="wrap-ok">2,000 風幣 ＋ 鐵礦 ×20 → <b>2,300 風幣</b></td></tr><tr><td>工坊第 3 槽</td><td class="wrap-ok">6,000 風幣 ＋ 秘銀 ×5 → <b>7,000 風幣</b></td></tr><tr><td>寶箱</td><td>移除</td></tr><tr><td>首頁</td><td>拿掉礦坑欄位和按鈕，空出的位置放「🏛️ 鎮公所」</td></tr><tr><td>私訊通知</td><td>拿掉「礦坑挖完」</td></tr><tr><td>舊訊息的礦坑按鈕</td><td>回覆「礦坑已經改成礦工專屬，請重新輸入 /小鎮」</td></tr></tbody></table></div>
+</section>
+
+<section id="products"><h3>四種職業的產物</h3>
+<p>四種職業共用同一條「時間 → 成本、售價」曲線：時間一樣，收益就一樣。職業差別在節奏和主題，不在誰賺得多。升級、變異機率、寬限期和蟲害機率（30%）都沿用現有規則。</p>
+<div class="tbl"><table><thead><tr><th>職業</th><th>節奏</th><th>適合</th></tr></thead><tbody><tr><td>🌾 農夫</td><td>1～24 小時，最平均</td><td>什麼時間都能上線的人</td></tr><tr><td>🎣 漁夫</td><td>0.5～12 小時，偏短</td><td>常常回來看的人</td></tr><tr><td>🐮 牧場主</td><td>2～24 小時，偏長</td><td>一天上線兩三次的人</td></tr><tr><td>⛏️ 礦工</td><td>1～24 小時，中間間隔較大</td><td>作息固定的人</td></tr></tbody></table></div>
+<h4>🌾 農夫</h4><div class="tbl"><table><thead><tr><th class="num">#</th><th>產物</th><th>id</th><th>時間</th><th class="num">成本</th><th class="num">售價</th><th class="num">每小時淨利</th><th class="num">大型格每小時</th></tr></thead><tbody><tr><td class="num">1</td><td>🥬 小白菜</td><td><code>bokchoy</code></td><td>1 小時</td><td class="num">10</td><td class="num">30</td><td class="num">20.0</td><td class="num">80.0</td></tr><tr><td class="num">2</td><td>🥕 胡蘿蔔</td><td><code>carrot</code></td><td>2 小時</td><td class="num">20</td><td class="num">56</td><td class="num">18.0</td><td class="num">74.0</td></tr><tr><td class="num">3</td><td>🍅 番茄</td><td><code>tomato</code></td><td>4 小時</td><td class="num">40</td><td class="num">100</td><td class="num">15.0</td><td class="num">65.0</td></tr><tr><td class="num">4</td><td>🌽 玉米</td><td><code>corn</code></td><td>6 小時</td><td class="num">60</td><td class="num">138</td><td class="num">13.0</td><td class="num">59.0</td></tr><tr><td class="num">5</td><td>🎃 南瓜</td><td><code>pumpkin</code></td><td>8 小時</td><td class="num">80</td><td class="num">176</td><td class="num">12.0</td><td class="num">56.0</td></tr><tr><td class="num">6</td><td>🍉 西瓜</td><td><code>watermelon</code></td><td>12 小時</td><td class="num">120</td><td class="num">250</td><td class="num">10.8</td><td class="num">52.5</td></tr><tr><td class="num">7</td><td>🍍 鳳梨</td><td><code>pineapple</code></td><td>24 小時</td><td class="num">200</td><td class="num">440</td><td class="num">10.0</td><td class="num">46.7</td></tr></tbody></table></div><h4>🎣 漁夫</h4><div class="tbl"><table><thead><tr><th class="num">#</th><th>產物</th><th>id</th><th>時間</th><th class="num">成本</th><th class="num">售價</th><th class="num">每小時淨利</th><th class="num">大型格每小時</th></tr></thead><tbody><tr><td class="num">1</td><td>🦐 小蝦</td><td><code>shrimp</code></td><td>0.5 小時</td><td class="num">5</td><td class="num">15</td><td class="num">20.0</td><td class="num">80.0</td></tr><tr><td class="num">2</td><td>🐟 鯉魚</td><td><code>carp</code></td><td>1 小時</td><td class="num">10</td><td class="num">30</td><td class="num">20.0</td><td class="num">80.0</td></tr><tr><td class="num">3</td><td>🦀 螃蟹</td><td><code>crab</code></td><td>2 小時</td><td class="num">20</td><td class="num">56</td><td class="num">18.0</td><td class="num">74.0</td></tr><tr><td class="num">4</td><td>🦑 魷魚</td><td><code>squid</code></td><td>3 小時</td><td class="num">30</td><td class="num">79</td><td class="num">16.3</td><td class="num">69.0</td></tr><tr><td class="num">5</td><td>🐡 河豚</td><td><code>puffer</code></td><td>5 小時</td><td class="num">50</td><td class="num">120</td><td class="num">14.0</td><td class="num">62.0</td></tr><tr><td class="num">6</td><td>🦞 龍蝦</td><td><code>lobster</code></td><td>8 小時</td><td class="num">80</td><td class="num">176</td><td class="num">12.0</td><td class="num">56.0</td></tr><tr><td class="num">7</td><td>🐙 章魚</td><td><code>octopus</code></td><td>12 小時</td><td class="num">120</td><td class="num">250</td><td class="num">10.8</td><td class="num">52.5</td></tr></tbody></table></div><h4>🐮 牧場主</h4><div class="tbl"><table><thead><tr><th class="num">#</th><th>產物</th><th>id</th><th>時間</th><th class="num">成本</th><th class="num">售價</th><th class="num">每小時淨利</th><th class="num">大型格每小時</th></tr></thead><tbody><tr><td class="num">1</td><td>🥚 雞蛋</td><td><code>egg</code></td><td>2 小時</td><td class="num">20</td><td class="num">56</td><td class="num">18.0</td><td class="num">74.0</td></tr><tr><td class="num">2</td><td>🥛 牛奶</td><td><code>milk</code></td><td>4 小時</td><td class="num">40</td><td class="num">100</td><td class="num">15.0</td><td class="num">65.0</td></tr><tr><td class="num">3</td><td>🧶 羊毛</td><td><code>wool</code></td><td>6 小時</td><td class="num">60</td><td class="num">138</td><td class="num">13.0</td><td class="num">59.0</td></tr><tr><td class="num">4</td><td>🍯 蜂蜜</td><td><code>honey</code></td><td>8 小時</td><td class="num">80</td><td class="num">176</td><td class="num">12.0</td><td class="num">56.0</td></tr><tr><td class="num">5</td><td>🪶 鵝毛</td><td><code>feather</code></td><td>12 小時</td><td class="num">120</td><td class="num">250</td><td class="num">10.8</td><td class="num">52.5</td></tr><tr><td class="num">6</td><td>🍄 松露</td><td><code>truffle</code></td><td>18 小時</td><td class="num">160</td><td class="num">347</td><td class="num">10.4</td><td class="num">48.9</td></tr><tr><td class="num">7</td><td>🦚 孔雀羽</td><td><code>peacock</code></td><td>24 小時</td><td class="num">200</td><td class="num">440</td><td class="num">10.0</td><td class="num">46.7</td></tr></tbody></table></div><h4>⛏️ 礦工</h4><div class="tbl"><table><thead><tr><th class="num">#</th><th>產物</th><th>id</th><th>時間</th><th class="num">成本</th><th class="num">售價</th><th class="num">每小時淨利</th><th class="num">大型格每小時</th></tr></thead><tbody><tr><td class="num">1</td><td>🪨 石頭</td><td><code>stone</code></td><td>1 小時</td><td class="num">10</td><td class="num">30</td><td class="num">20.0</td><td class="num">80.0</td></tr><tr><td class="num">2</td><td>🟠 銅礦</td><td><code>copper</code></td><td>3 小時</td><td class="num">30</td><td class="num">79</td><td class="num">16.3</td><td class="num">69.0</td></tr><tr><td class="num">3</td><td>⚙️ 鐵礦</td><td><code>iron</code></td><td>6 小時</td><td class="num">60</td><td class="num">138</td><td class="num">13.0</td><td class="num">59.0</td></tr><tr><td class="num">4</td><td>🟡 金礦</td><td><code>goldore</code></td><td>8 小時</td><td class="num">80</td><td class="num">176</td><td class="num">12.0</td><td class="num">56.0</td></tr><tr><td class="num">5</td><td>💎 寶石</td><td><code>gem</code></td><td>12 小時</td><td class="num">120</td><td class="num">250</td><td class="num">10.8</td><td class="num">52.5</td></tr><tr><td class="num">6</td><td>🔷 秘銀</td><td><code>mithril</code></td><td>16 小時</td><td class="num">145</td><td class="num">313</td><td class="num">10.5</td><td class="num">49.6</td></tr><tr><td class="num">7</td><td>🌠 星辰石</td><td><code>starstone</code></td><td>24 小時</td><td class="num">200</td><td class="num">440</td><td class="num">10.0</td><td class="num">46.7</td></tr></tbody></table></div>
+<h4>平衡試算</h4><p>六格大型、無變異、每次回來都種時間內能完成的最佳選項，每天淨利（風幣）：</p>
+<div class="tbl"><table><thead><tr><th>上線時間</th><th class="num">農夫</th><th class="num">漁夫</th><th class="num">牧場主</th><th class="num">礦工</th></tr></thead><tbody><tr><td>08、22 點</td><td class="num">6,468</td><td class="num">6,468</td><td class="num">6,468</td><td class="num">6,468</td></tr><tr><td>08、13、22 點</td><td class="num">6,936</td><td class="num">7,236</td><td class="num">6,936</td><td class="num">6,618</td></tr><tr><td>08、12、15、18、22 點</td><td class="num">7,584</td><td class="num">7,656</td><td class="num">7,584</td><td class="num">7,656</td></tr><tr><td>08～22 點每小時</td><td class="num">9,408</td><td class="num">9,408</td><td class="num">8,904</td><td class="num">9,408</td></tr></tbody></table></div>
+<p class="muted small">各種作息下，最高和最低相差不超過約 9%。這是簡化試算，不含工坊和任務。</p></section>
+
+<section id="recipes"><h3>工坊配方</h3>
+<p>每種職業 6 種配方，只用自己的產物，不再需要礦石，全部共 24 種。每份一樣 1 小時，基準價約為材料原價 × 1.06，跟現在的利潤設計相同。</p>
+<ul><li>農夫沿用原本的加工品和 id，只換材料。新基準價都不低於現在，玩家手上的存貨不會貶值。</li><li><b>💍 寶石首飾停產</b>：不能再做，也不再出現在任務裡；手上的存貨仍可用原本的基準價 470 賣給貿易商。</li><li>中級配方要 Lv2 工具，高級要 Lv3。</li><li>過熟、有蟲的產物一樣算全價材料，有變異的不會被用掉。</li></ul>
+<h4>🌾 農夫</h4><div class="tbl"><table><thead><tr><th class="num">#</th><th>加工品</th><th>id</th><th>材料</th><th>工具</th><th class="num">材料原價</th><th class="num">基準價</th><th class="num">現在</th></tr></thead><tbody><tr><td class="num">1</td><td>🥬 醃白菜</td><td><code>pickle</code></td><td>小白菜 ×5</td><td>Lv1</td><td class="num">150</td><td class="num">160</td><td class="num">140</td></tr><tr><td class="num">2</td><td>🥫 番茄醬</td><td><code>ketchup</code></td><td>番茄 ×3、小白菜 ×1</td><td>Lv1</td><td class="num">330</td><td class="num">350</td><td class="num">340</td></tr><tr><td class="num">3</td><td>🌽 玉米罐頭</td><td><code>corncan</code></td><td>玉米 ×3、胡蘿蔔 ×1</td><td>Lv2</td><td class="num">470</td><td class="num">500</td><td class="num">490</td></tr><tr><td class="num">4</td><td>🥧 南瓜派</td><td><code>pie</code></td><td>南瓜 ×2、胡蘿蔔 ×2、小白菜 ×1</td><td>Lv2</td><td class="num">494</td><td class="num">520</td><td class="num">520</td></tr><tr><td class="num">5</td><td>🍍 黃金鳳梨</td><td><code>goldpine</code></td><td>鳳梨 ×2、南瓜 ×1</td><td>Lv3</td><td class="num">1056</td><td class="num">1120</td><td class="num">1100</td></tr><tr><td class="num">6</td><td>🫙 星辰果醬</td><td><code>starjam</code></td><td>西瓜 ×2、鳳梨 ×1、胡蘿蔔 ×1</td><td>Lv3</td><td class="num">996</td><td class="num">1060</td><td class="num">1060</td></tr></tbody></table></div><h4>🎣 漁夫</h4><div class="tbl"><table><thead><tr><th class="num">#</th><th>加工品</th><th>id</th><th>材料</th><th>工具</th><th class="num">材料原價</th><th class="num">基準價</th></tr></thead><tbody><tr><td class="num">1</td><td>🍥 魚板</td><td><code>fishcake</code></td><td>鯉魚 ×4、小蝦 ×2</td><td>Lv1</td><td class="num">150</td><td class="num">160</td></tr><tr><td class="num">2</td><td>🍲 海鮮湯</td><td><code>seasoup</code></td><td>螃蟹 ×4、小蝦 ×6</td><td>Lv1</td><td class="num">314</td><td class="num">330</td></tr><tr><td class="num">3</td><td>🥘 河豚火鍋</td><td><code>hotpot</code></td><td>河豚 ×3、鯉魚 ×3</td><td>Lv2</td><td class="num">450</td><td class="num">480</td></tr><tr><td class="num">4</td><td>🍱 海鮮拼盤</td><td><code>platter</code></td><td>龍蝦 ×2、魷魚 ×2</td><td>Lv2</td><td class="num">510</td><td class="num">540</td></tr><tr><td class="num">5</td><td>🍢 黃金章魚燒</td><td><code>takoyaki</code></td><td>章魚 ×4、螃蟹 ×1</td><td>Lv3</td><td class="num">1056</td><td class="num">1120</td></tr><tr><td class="num">6</td><td>🍣 星辰壽司</td><td><code>starsushi</code></td><td>龍蝦 ×3、章魚 ×2</td><td>Lv3</td><td class="num">1028</td><td class="num">1090</td></tr></tbody></table></div><h4>🐮 牧場主</h4><div class="tbl"><table><thead><tr><th class="num">#</th><th>加工品</th><th>id</th><th>材料</th><th>工具</th><th class="num">材料原價</th><th class="num">基準價</th></tr></thead><tbody><tr><td class="num">1</td><td>🍮 布丁</td><td><code>pudding</code></td><td>雞蛋 ×3</td><td>Lv1</td><td class="num">168</td><td class="num">180</td></tr><tr><td class="num">2</td><td>🧀 起司</td><td><code>cheese</code></td><td>牛奶 ×3</td><td>Lv1</td><td class="num">300</td><td class="num">320</td></tr><tr><td class="num">3</td><td>🧥 毛衣</td><td><code>sweater</code></td><td>羊毛 ×3、雞蛋 ×1</td><td>Lv2</td><td class="num">470</td><td class="num">500</td></tr><tr><td class="num">4</td><td>🍰 蜂蜜蛋糕</td><td><code>honeycake</code></td><td>蜂蜜 ×2、雞蛋 ×1、牛奶 ×1</td><td>Lv2</td><td class="num">508</td><td class="num">540</td></tr><tr><td class="num">5</td><td>🎐 黃金羽扇</td><td><code>goldfan</code></td><td>孔雀羽 ×2、鵝毛 ×1</td><td>Lv3</td><td class="num">1130</td><td class="num">1200</td></tr><tr><td class="num">6</td><td>🫕 星辰松露醬</td><td><code>startruffle</code></td><td>松露 ×2、牛奶 ×3</td><td>Lv3</td><td class="num">994</td><td class="num">1050</td></tr></tbody></table></div><h4>⛏️ 礦工</h4><div class="tbl"><table><thead><tr><th class="num">#</th><th>加工品</th><th>id</th><th>材料</th><th>工具</th><th class="num">材料原價</th><th class="num">基準價</th></tr></thead><tbody><tr><td class="num">1</td><td>🗿 石像</td><td><code>statue</code></td><td>石頭 ×5</td><td>Lv1</td><td class="num">150</td><td class="num">160</td></tr><tr><td class="num">2</td><td>🔔 銅鐘</td><td><code>bell</code></td><td>銅礦 ×4</td><td>Lv1</td><td class="num">316</td><td class="num">330</td></tr><tr><td class="num">3</td><td>🍳 鐵鍋</td><td><code>ironpan</code></td><td>鐵礦 ×3、石頭 ×2</td><td>Lv2</td><td class="num">474</td><td class="num">500</td></tr><tr><td class="num">4</td><td>⌚ 金懷錶</td><td><code>watch</code></td><td>金礦 ×2、銅礦 ×2</td><td>Lv2</td><td class="num">510</td><td class="num">540</td></tr><tr><td class="num">5</td><td>🗡️ 秘銀劍</td><td><code>mithrilsword</code></td><td>秘銀 ×3、石頭 ×2</td><td>Lv3</td><td class="num">999</td><td class="num">1060</td></tr><tr><td class="num">6</td><td>👑 星辰王冠</td><td><code>starcrown</code></td><td>星辰石 ×2、寶石 ×1</td><td>Lv3</td><td class="num">1130</td><td class="num">1200</td></tr></tbody></table></div>
+<p>每日行情、品質、製作槽的規則不變。</p></section>
+
+<section id="quests"><h3>任務牆</h3>
+<ul><li>每個伺服器的每個職業各有一面，固定 6 格，同職業的人先搶先贏。玩家只看得到、也只能交付自己職業的任務。</li><li>任務池改用編號寫一次，四種職業共用：<code>crop:@3:normal</code> 是該職業的第 3 種產物，<code>goods:@1</code> 是第 1 種配方。抽到任務時換成真正的 id 再存進資料庫。</li><li>編號對應上面表格的 #。農夫的編號順序跟現有任務池一致，任務內容只有寶石首飾那兩項會變：改成第 4 種配方（<code>goods:@4</code>），數量不變。</li><li>「任意金色作物」改成只收該職業的產物，獎勵下限也只看該職業最便宜的產物。</li><li>只替伺服器裡有人的職業補任務。傳說、神話任務的公告會標明職業。</li></ul>
+<ul><li>完成的格子 <b>5 分鐘</b>後補上新任務（原本 30 分鐘）。</li></ul>
+<div class="callout warn"><b>上線後要觀察：</b>本機資料庫最後 7 天的紀錄裡，任務發出 258,530 風幣，商店和貿易商合計只有 3,405，任務幾乎就是全部的收入。新版總格數最多變 4 倍，補任務也快 6 倍，風幣可能增加得很快。請看 <code>town_ledger</code> 裡 <code>reason='quest'</code> 的收入，偏高時先調低 <code>quests.json</code> 的 <code>reward_mult</code>。</div></section>
+
+<section id="other"><h3>其他系統</h3>
+<div class="tbl"><table><thead><tr><th>系統</th><th>調整</th></tr></thead><tbody><tr><td>拜訪與幫忙</td><td class="wrap-ok">規則和獎勵不變，按鈕文字依<b>場地主人</b>的職業顯示，例如到漁場是「換水」「除藻」</td></tr><tr><td>私訊通知</td><td>時機不變，文字依職業顯示</td></tr><tr><td>商店</td><td class="wrap-ok">「賣出普通作物」改成「賣出普通產物」，會一起賣掉舊職業的產物；移除「賣出普通礦物」按鈕</td></tr><tr><td>貿易商</td><td class="wrap-ok">列出自己職業的配方，加上背包裡還有的舊加工品（包括停產的寶石首飾）</td></tr><tr><td>排行榜</td><td>不分職業，名字前加職業圖示</td></tr><tr><td>活躍點數</td><td>不變</td></tr><tr><td>公共設施</td><td class="wrap-ok">每座設施從四種職業<b>各抽 1 種產物 ×10、1 種加工品 ×1</b>，共 8 項，全部湊齊才蓋好。加工品只抽 1～2 階（<code>goods_max_tier</code>），避免卡在最難做的配方。誰捐都可以，不限自己的職業。<b>過熟和突變的產物不能捐</b>，有蟲但沒過熟的可以。目前活動還沒開放，開放前完成即可</td></tr><tr><td>現有成就</td><td class="wrap-ok">條件不變，「作物」「農田」等文字改成通用說法，已取得的保留。「全能工匠」改成「做出 6 種加工品」，因為每種職業只有 6 種</td></tr><tr><td>礦坑成就</td><td class="wrap-ok">「完成 N 趟挖礦」改成礦工「採收 N 次礦脈」，舊趟數繼續累計；秘銀、星辰石成就改算礦工採收的數量；「十字鎬升到 Lv3」改成「工具升到 Lv3」。「寶箱獵人」停止發放，已取得的保留，沒取得的不顯示</td></tr><tr><td>玩法指南網站</td><td>新增職業與鎮公所章節，數值跟 JSON 同步</td></tr></tbody></table></div>
+<p><b>👨‍🌾 初代農夫</b>：升級到 v1.6 時直接發給當時所有玩家（不看進度），只發這一次；新玩家拿不到，成就頁也不顯示。可以裝備成稱號。</p>
+<h4>新增 6 個成就</h4>
+<div class="tbl"><table><thead><tr><th>成就</th><th>條件</th><th>統計</th></tr></thead><tbody><tr><td>🌾 資深農夫</td><td>以農夫收成 1,000 份</td><td><code>harvest_farmer</code></td></tr><tr><td>🎣 資深漁夫</td><td>以漁夫收成 1,000 份</td><td><code>harvest_fisher</code></td></tr><tr><td>🐮 資深牧場主</td><td>以牧場主收成 1,000 份</td><td><code>harvest_rancher</code></td></tr><tr><td>⛏️ 資深礦工</td><td>以礦工收成 1,000 份</td><td><code>harvest_miner</code></td></tr><tr><td>🏛️ 人生轉彎</td><td>付費轉職 1 次</td><td><code>job_changes</code></td></tr><tr><td>🌍 百工達人（公告）</td><td>四種職業都當過</td><td><code>jobs_tried</code></td></tr></tbody></table></div></section>
+
+<section id="festival"><h3>全服慶典</h3>
+<p>首頁第 2 排 → 🎆 全服慶典。任何人都能花風幣施放，全伺服器有效；要按兩次確認，施放後在公告頻道公告。同一種再施放會往後加天數，剩餘時間最多 30 天，會超過時不能施放、不扣錢。不同慶典可以同時進行。數值在 <code>festivals.json</code>。</p>
+<div class="tbl"><table><thead><tr><th>慶典</th><th>費用</th><th>天數</th><th>效果</th></tr></thead><tbody><tr><td>🍁 楓風豐收祭</td><td>50,000</td><td>7</td><td class="wrap-ok">收成時每格有機率多收 1 個普通產物：小型 5%、中型 10%、大型 20%</td></tr><tr><td>🌠 暄星流星雨</td><td>50,000</td><td>7</td><td class="wrap-ok">慶典期間種下的產物變異機率 ×2：金色 14%、巨大 5%、彩虹 1%</td></tr><tr><td>✨ 螢火蟲之夜</td><td>5,000</td><td>1</td><td class="wrap-ok">慶典期間種下的產物不會有蟲，保持新鮮的時間 ×2（過熟後到枯萎的時間不變）</td></tr></tbody></table></div></section>
+
+<section id="redpacket"><h3>期間活動：🧧 財神到</h3>
+<p>2026-12-28 00:00 到 2027-02-10 24:00（台灣時間），在 <code>activity_guild_id</code> 列的伺服器舉辦。<b>跟活躍系統無關</b>，活躍系統沒開放也照常；開出來的「風點」只用來排名。</p>
+<ul><li>每人 1 格特別場地，外觀依職業：紅包樹、紅包魚、紅包羊、紅包礦。每次生產花 1,000 風幣，得 1 個紅包，不會有蟲或過熟。</li><li>變異跟產物同機率：巨大得 2 個、金色風點 ×3、彩虹風點 ×8。慶典效果都有效，豐收祭機率依場地等級（Lv1～2 是 5%、Lv3～4 是 10%、Lv5 是 20%）。</li><li>來不及在結束前做完時不能開始，不扣錢。升級從下一次生產開始生效，每期活動重置。</li></ul>
+<div class="tbl"><table><thead><tr><th>等級</th><th>升級費用</th><th>每次生產</th></tr></thead><tbody><tr><td>Lv1</td><td>免費</td><td>24 小時</td></tr><tr><td>Lv2</td><td>10,000</td><td>18 小時</td></tr><tr><td>Lv3</td><td>30,000</td><td>12 小時</td></tr><tr><td>Lv4</td><td>60,000</td><td>8 小時</td></tr><tr><td>Lv5</td><td>100,000</td><td>6 小時</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>風點</th><th>6</th><th>18</th><th>66</th><th>88</th><th>168</th><th>888</th></tr></thead><tbody><tr><td>機率</td><td>40%</td><td>30%</td><td>18%</td><td>9%</td><td>2.5%</td><td>0.5%</td></tr></tbody></table></div>
+<p>開出的<b>基值</b>（還沒乘金色、彩虹倍率）達到 168 時在公告頻道公告（<code>announce_points</code>），目前是 168 和 888；一次開到好幾個合併成一則，活動結束時自動打開的不公告。</p>
+<p>活動頁顯示活動日期和風點排行前 5 名（還有其他人時最後顯示「...」，自己的名次另外顯示）。風點沒有上限，高的在前，同分時先達到的在前。結束時已經做好的紅包和沒開的紅包都會自動打開，再公告並發稱號：🥇 財神駕到！！！、🥈 招財進寶！！、🥉 恭喜發財！，成就頁顯示「－2027新春限定」。</p></section>
+
+<section id="ui"><h3>畫面</h3>
+<p><b>首頁</b>（活動伺服器）：第 3 排是「限定活動－財神到」、「活躍」、成就、排行榜，第 4 排是重新整理、通知、拜訪。紅包活動期間多一欄顯示特別場地的等級、狀態和可以打開的紅包數；有東西可以收或打開時，活動按鈕變綠色。</p>
+<p><b>背包</b>改成在原本的小鎮訊息裡切換，不再另外發訊息；活動期間有紅包時可以直接在背包打開。</p>
+<div class="mocks"><div class="mock"><span class="cap">鎮公所</span><div class="embed"><div class="card"><div class="ttl">🏛️ 鎮公所</div><div class="ln">目前職業：🌾 農夫</div><div class="ln">轉職費：50,000 風幣（你有 63,200）</div><div class="hr"></div><div class="ln">✅ 冷卻已結束</div><div class="ln">⚠️ 第 2、4 格還有東西，清空後才能轉職</div><div class="dim">格子數量與等級會完整保留</div></div><div class="btns"><span class="chip ore">🎣 漁夫</span><span class="chip ore">🐮 牧場主</span><span class="chip ore">⛏️ 礦工</span><span class="chip ore">⬅️ 返回</span></div></div></div>
+<div class="mock"><span class="cap">轉職確認</span><div class="embed"><div class="card"><div class="ttl">要轉職成 🎣 漁夫嗎？</div><div class="ln">花費 50,000 風幣，剩下 13,200</div><div class="ln">6 格農田 → 6 格魚塘，等級不變</div><div class="ln">🎒 背包有 12 個作物，轉職後只能賣，不能加工</div><div class="dim">7 天內不能再轉職</div></div><div class="btns"><span class="chip warn">確定轉職（50,000 風幣）</span><span class="chip ore">取消</span></div></div></div></div>
+<h4>按鈕</h4>
+<div class="tbl"><table><thead><tr><th>action</th><th>參數</th><th>用途</th></tr></thead><tbody><tr><td><code>hall</code></td><td>無</td><td>打開鎮公所</td></tr><tr><td><code>jobpick</code></td><td>職業 id</td><td>確認頁，不改資料</td></tr><tr><td><code>jobinit</code></td><td>職業 id</td><td>免費選擇；已經選過就報錯，<b>不會扣款</b></td></tr><tr><td><code>jobgo</code></td><td>職業 id</td><td>付費轉職</td></tr></tbody></table></div>
+<p>免費和付費分成兩個 action，舊訊息上的免費按鈕才不會變成扣 50,000。礦坑的 <code>mine</code>、<code>minego</code>、<code>minecollect</code> 和 <code>sellores</code> 只回覆已移除的提示。其他現有的 <code>farm</code>、<code>plant</code>、<code>water</code>、<code>pest</code> 等 action 名稱不改，舊訊息的按鈕繼續有效。</p>
+<h4>各職業用詞</h4><div class="tbl"><table><thead><tr><th>用途</th><th>農夫</th><th>漁夫</th><th>牧場主</th><th>礦工</th></tr></thead><tbody><tr><td>place 場地</td><td>農場</td><td>漁場</td><td>牧場</td><td>礦場</td></tr><tr><td>plot 格子</td><td>農田</td><td>魚塘</td><td>畜欄</td><td>礦脈</td></tr><tr><td>seed 成本</td><td>種子</td><td>魚苗</td><td>飼料</td><td>炸藥</td></tr><tr><td>plant 開始</td><td>種植</td><td>放養</td><td>餵養</td><td>開採</td></tr><tr><td>harvest 收取</td><td>收成</td><td>撈起</td><td>收取</td><td>採收</td></tr><tr><td>growing</td><td>生長中</td><td>長大中</td><td>等待中</td><td>開採中</td></tr><tr><td>ready</td><td>成熟</td><td>長成</td><td>可收取</td><td>採完</td></tr><tr><td>overripe</td><td>過熟</td><td>不新鮮</td><td>放太久</td><td>風化</td></tr><tr><td>withered</td><td>🥀 枯萎</td><td>🫧 翻肚</td><td>🗑️ 壞掉</td><td>💥 坍塌</td></tr><tr><td>pest 狀況</td><td>🐛 有蟲</td><td>🦠 長藻</td><td>🦊 狐狸搗蛋</td><td>🪨 落石</td></tr><tr><td>pest_fix</td><td>除蟲</td><td>除藻</td><td>趕狐狸</td><td>清落石</td></tr><tr><td>water 幫忙</td><td>💧 澆水</td><td>💧 換水</td><td>🍪 送點心</td><td>🧃 送補給</td></tr><tr><td>product 產物</td><td>作物</td><td>漁獲</td><td>畜產</td><td>礦石</td></tr><tr><td>tool 工具</td><td>鋤頭</td><td>釣竿</td><td>牧羊杖</td><td>十字鎬</td></tr></tbody></table></div>
+<p class="muted small">礦工的礦石是產物，id 是 <code>crop:iron:…</code>，跟其他職業一樣會有變異和風化；舊的 <code>ore:iron</code> 補償後就不存在。</p></section>
+
+<section id="schema"><h3>資料表</h3>
+<p>不新增資料表，只補三個欄位。沿用 <code>TownDB.__init__</code> 的 <code>PRAGMA table_info</code> 做法：</p>
+<pre><code>-- NULL = 還沒選，規則上當作農夫
+ALTER TABLE town_players ADD COLUMN job TEXT;
+-- 上次付費轉職的時間；NULL = 沒轉過
+ALTER TABLE town_players ADD COLUMN job_changed_at INTEGER;
+-- 現有任務都是農夫的
+ALTER TABLE town_quests ADD COLUMN job TEXT NOT NULL DEFAULT 'farmer';
+
+-- 只在新增 job 欄位的那一次執行：補上過去的農夫收成數
+INSERT OR IGNORE INTO town_stats (guild_id, user_id, key, value)
+SELECT guild_id, user_id, 'harvest_farmer', total_harvest FROM town_players;
+
+-- 任務牆上還沒完成、需要寶石首飾的任務直接過期，換上新任務
+UPDATE town_quests SET status = 'expired'
+WHERE status = 'open' AND requirements LIKE '%goods:jewelry%';</code></pre>
+<ul><li>任務索引改為 <code>idx_town_quests_job (guild_id, job, slot, id)</code>，「每格最新一筆」改成依 <code>job, slot</code> 分組。</li><li><code>town_plots.crop_id</code> 和物品 id <code>crop:&lt;產物&gt;:&lt;變異&gt;:&lt;百分比&gt;</code> 都不改，四種職業的產物全部沿用 <code>crop:</code>。背包、變異、過熟和賣出的邏輯因此大多不用動。</li><li>礦石補償寫在 Python（要算單價和抽行程），做完後 <code>ore:*</code> 和行程都已刪除，所以重複啟動也不會補償兩次。</li><li><code>pickaxe_lv</code> 欄位名稱不改，意思變成工具等級。<code>town_mining</code> 資料表留著但不再使用。</li><li>「當過的職業」用 <code>town_stats</code> 的 <code>job_&lt;id&gt;</code> 記錄，<code>jobs_tried</code> 由此計算。</li></ul>
+<div class="callout warn">上線前先備份 <code>data/with_you_together.db</code>，並先用 <code>python main.py test</code> 跑過。</div></section>
+
+<section id="json"><h3>JSON</h3>
+<p>新增 <code>data/town/jobs.json</code>，<code>products</code> 和 <code>recipes</code> 的順序就是任務池的編號：</p>
+<pre><code>{
+  "change": { "price": 50000, "cooldown_days": 7 },
+  "jobs": {
+    "fisher": {
+      "name": "漁夫", "emoji": "🎣", "desc": "養魚撈蝦，時間偏短",
+      "products": ["shrimp", "carp", "crab", "squid", "puffer", "lobster", "octopus"],
+      "recipes": ["fishcake", "seasoup", "hotpot", "platter", "takoyaki", "starsushi"],
+      "words": { "place": "漁場", "plot": "魚塘", "seed": "魚苗", "plant": "放養", ... }
+    }
+  }
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>檔案</th><th>修改</th></tr></thead><tbody><tr><td><code>crops.json</code></td><td>加入 21 種新產物，欄位格式不變</td></tr><tr><td><code>workshop.json</code></td><td class="wrap-ok">24 種配方，材料全部是 <code>crop:</code>；寶石首飾加 <code>"retired": true</code>；製作槽拿掉 <code>ores</code></td></tr><tr><td><code>settings.json</code></td><td class="wrap-ok">工具升級拿掉 <code>rare_mult</code>、<code>time_mult</code>；移除 <code>chest</code>；開局 3 格、上限 6 格</td></tr><tr><td><code>mines.json</code>、<code>ores.json</code></td><td class="wrap-ok">改版時補償還要用到，先留著只給補償程式讀；確認正式環境補償完成後，下一版再刪</td></tr><tr><td><code>quests.json</code></td><td class="wrap-ok">作物和配方 id 換成 <code>@編號</code>；冷卻改 5 分鐘；<code>goods:jewelry</code> 換成 <code>goods:@4</code></td></tr><tr><td><code>achievements.json</code></td><td>改通用文字，調整礦坑成就，加 6 個成就</td></tr><tr><td><code>events.json</code></td><td>公共設施改成每種職業各抽一種產物和加工品，數量放 <code>qty</code></td></tr></tbody></table></div>
+<p>啟動時檢查：每個產物剛好屬於一個職業、配方材料屬於同一職業、每職業有 7 種產物和 6 種配方。有錯就直接停止載入，不要等玩家按到才壞。</p></section>
+
+<section id="rules"><h3>程式修改</h3>
+<pre><code>def change_job(guild, user, job, now):          # 付費；整段在同一個 TownDB.tx 裡
+    p = _player(...)
+    if p.job is None:             raise TownError("請先免費選擇職業。")
+    if job == p.job:              raise TownError("你已經是這個職業了。")
+    if 冷卻未滿:                   raise TownError("還要等 … 才能再轉職。")
+    if _plots(...):               raise TownError("第 … 格還有東西，清空後才能轉職。")
+    _spend(50000, "job_change")   # 風幣不夠會報錯，整筆復原
+    UPDATE town_players SET job, job_changed_at = now
+    _bump("job_changes"); 記錄 job_&lt;id&gt;</code></pre>
+<div class="tbl"><table><thead><tr><th>位置</th><th>修改</th></tr></thead><tbody><tr><td><code>town_service.py</code></td><td class="wrap-ok">載入與檢查 jobs；新增 <code>player_job</code>、<code>job_products</code>、<code>job_recipes</code>、<code>words</code>；任務抽取加上職業；任意需求限定職業</td></tr><tr><td><code>town_db.py</code></td><td class="wrap-ok">啟動時呼叫 <code>town_ore_comp.compensate</code>；刪除 <code>start_mine</code>、<code>collect_mine</code>；<code>choose_job</code>、<code>change_job</code>；<code>plant</code>、<code>plant_all</code>、<code>craft</code>、<code>deliver_quest</code> 檢查職業；<code>harvest</code> 累計 <code>harvest_&lt;職業&gt;</code>；任務的讀取、補充、保留數量都依職業</td></tr><tr><td><code>town_cog.py</code></td><td class="wrap-ok">鎮公所與選職業畫面；刪除礦坑頁；種植、工坊、貿易商選單依職業篩選；寫死的「農田、作物、澆水」等改讀 <code>words</code>。這是改動最多的檔案</td></tr><tr><td class="wrap-ok"><code>event_service.py</code>、<code>activity_db.py</code></td><td>公共設施依職業抽需求（<code>crop_&lt;職業&gt;</code>、<code>goods_&lt;職業&gt;</code>）</td></tr></tbody></table></div>
+<p>特別注意 <code>requirement_info</code>：它現在會從<b>所有</b> <code>content.crops</code> 找最便宜的價格。不限定職業的話，加入 15 風幣的小蝦後，農夫「任意金色作物」任務標示的獎勵會直接腰斬。</p></section>
+
+<section id="edge"><h3>邊界情況</h3>
+<div class="tbl"><table><thead><tr><th>情況</th><th>處理</th></tr></thead><tbody><tr><td>連按兩次確定轉職</td><td>第二次發現已經是該職業，報錯且不扣款</td></tr><tr><td>轉職後按舊訊息的種植選單</td><td>檢查產物職業，提示重新打開小鎮</td></tr><tr><td>轉職後按舊職業的任務交付</td><td>拒絕，不扣物品</td></tr><tr><td>確認頁開著時又種了東西</td><td>確定時在交易內重新檢查，拒絕轉職</td></tr><tr><td>只幫過朋友、沒開過小鎮的人</td><td class="wrap-ok">已有玩家資料但沒選職業；第一次開 <code>/小鎮</code> 時視同新玩家</td></tr><tr><td>怎麼分辨新玩家</td><td class="wrap-ok">沒選職業、總收成 0、格子全空，就先顯示選職業畫面</td></tr><tr><td>拜訪還沒選職業的人</td><td>顯示成農場</td></tr><tr><td>貿易商選單超過上限</td><td class="wrap-ok">24 種配方加寶石首飾剛好 25 種，等於 Discord 選單上限；之後再加配方就要分頁</td></tr><tr><td>補償到一半當機</td><td>整筆交易復原，下次啟動重做</td></tr><tr><td>礦石補償後才按舊訊息的「賣出礦物」</td><td>礦石已不存在，回覆已換成風幣</td></tr><tr><td>農田頁有 6 格</td><td class="wrap-ok">Discord 一排最多 5 顆按鈕，改成 3 顆一排</td></tr><tr><td>稱號選單只有 24 個名額</td><td>新成就放在任務類之前，避免把較難的稱號擠掉</td></tr></tbody></table></div></section>
+
+<section id="steps"><h3>實作順序</h3>
+<ol><li><b>移除礦坑</b>：礦石補償、新配方、製作槽價格、工具、成就。跟下面幾步一起上線，不單獨發布。</li><li><b>職業架構</b>：欄位、<code>jobs.json</code>、用詞表。先只有農夫，確認種田的畫面和數值跟現在一樣。</li><li><b>內容</b>：三種新職業的產物、配方，以及各職業任務牆。</li><li><b>選職業與鎮公所</b>：新玩家流程、免費選擇、付費轉職。</li><li><b>周邊</b>：成就、排行榜圖示、公共設施、指南網站、現有規格書與 <code>CLAUDE.md</code>。</li><li><b>測試與上線</b>：在測試模式走完驗收清單，備份資料庫，四種職業一起開放。</li></ol></section>
+
+<section id="check"><h3>驗收清單</h3>
+<ul><li>用正式資料庫的副本啟動：風幣只多出礦石補償，格子等級、作物、加工品、成就都沒變，生長中的作物能照常收成。</li><li>每位玩家的補償等於礦石數量 × 商店售價，加上進行中行程的結算；重啟第二次不會再發。</li><li>補償後資料庫裡沒有 <code>ore:*</code>，也沒有進行中的行程。</li><li>舊的加工品和寶石首飾都能賣，寶石首飾不能再做。</li><li>現有玩家選農夫不需要清空格子，也不扣款。</li><li>四種職業都能完成：種下 → 收成 → 加工 → 賣出 → 交任務。</li><li>6 格大型的農夫轉職後，是 6 格大型魚塘，收成 ×3。</li><li>49,999 風幣、冷卻差 1 秒、還有一格沒清空時，都不能轉職也不扣款。</li><li>剛好 50,000 風幣可以轉職，餘額變 0；連點兩次只扣一次。</li><li>舊加工品能賣，舊產物能賣但不能加工。</li><li>農夫任務除了寶石首飾，內容和獎勵跟改版前一致。</li><li>每個職業的任務牆都是 6 格，完成後滿 5 分鐘才補新任務。</li><li>每種職業的首頁、拜訪、通知都沒有殘留農夫用詞。</li></ul></section>
+<footer>小鎮 · WithYuTogether · v1.6 職業系統規格。所有數值為初始值。</footer>
+</div>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
-    "start": { "gold": 100, "plots": 2 },
-    "plots": [ { "level": 3, "price": 300 }, { "level": 4, "price": 1000 }, { "level": 5, "price": 2500 } ],
+    "start": { "gold": 100, "plots": 3 },
+    "plots": [ { "level": 4, "price": 1000 }, { "level": 5, "price": 2500 }, { "level": 6, "price": 5000 } ],
     "plot_tiers": {
         "require_plots": 5,
         "tiers": [
@@ -9,12 +9,11 @@
         ]
     },
     "pickaxe": [
-        { "level": 1, "price": 0,    "rare_mult": 1,   "time_mult": 1 },
-        { "level": 2, "price": 500,  "rare_mult": 1.5, "time_mult": 1,   "unlocks": "可挖到秘銀" },
-        { "level": 3, "price": 1500, "rare_mult": 2,   "time_mult": 0.9, "unlocks": "解鎖地心礦坑、可挖到星辰石" }
+        { "level": 1, "price": 0 },
+        { "level": 2, "price": 500,  "unlocks": "可製作中級加工品" },
+        { "level": 3, "price": 1500, "unlocks": "可製作高級加工品" }
     ],
     "checkin": { "daily": 50, "milestones": { "7": 200, "30": 1000, "100": 3000 } },
-    "chest": { "min": 100, "max": 300 },
     "freshness": { "min_grace_hours": 2, "overripe_pct": 50, "pest_pct": 70 },
     "social": { "water_reward": 5, "water_speedup": 0.1, "water_daily_cap": 5, "pest_reward": 10 },
     "notify": { "overripe_warn_minutes": 60 }

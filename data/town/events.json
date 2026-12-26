@@ -1,15 +1,41 @@
 {
     "schedule": [
+        { "id": "redpacket_2027", "type": "redpacket", "name": "財神到", "emoji": "🧧",
+          "start": "2026-12-28", "end": "2027-02-11",
+          "titles": ["fortune_2027_1", "fortune_2027_2", "fortune_2027_3"] },
         { "id": "facility_1", "type": "facility", "name": "公共設施", "emoji": "🏛️",
           "start": "2030-01-01", "end": "2030-01-31" }
     ],
+    "redpacket": {
+        "plant_cost": 1000,
+        "announce_points": 168,
+        "levels": [
+            { "level": 1, "hours": 24, "price": 0,      "tier": 1 },
+            { "level": 2, "hours": 18, "price": 10000,  "tier": 1 },
+            { "level": 3, "hours": 12, "price": 30000,  "tier": 2 },
+            { "level": 4, "hours": 8,  "price": 60000,  "tier": 2 },
+            { "level": 5, "hours": 6,  "price": 100000, "tier": 3 }
+        ],
+        "points": [
+            { "points": 6,   "weight": 40 },
+            { "points": 18,  "weight": 30 },
+            { "points": 66,  "weight": 18 },
+            { "points": 88,  "weight": 9 },
+            { "points": 168, "weight": 2.5 },
+            { "points": 888, "weight": 0.5 }
+        ],
+        "jobs": {
+            "farmer":  { "name": "紅包樹", "emoji": "🌳" },
+            "fisher":  { "name": "紅包魚", "emoji": "🐠" },
+            "rancher": { "name": "紅包羊", "emoji": "🐑" },
+            "miner":   { "name": "紅包礦", "emoji": "🪨" }
+        }
+    },
     "facility": {
         "per_click": 1,
         "reward_mult": 0,
-        "qty": { "crop": [20, 20], "ore": [20, 20], "goods": [3, 3] },
-        "crop_pool": ["bokchoy", "carrot", "tomato", "corn", "pumpkin", "pineapple", "watermelon"],
-        "ore_pool": ["stone", "copper", "iron", "goldore"],
-        "goods_pool": ["pickle", "ketchup", "corncan", "pie"],
+        "qty": { "crop": [10, 10], "goods": [1, 1] },
+        "goods_max_tier": 2,
         "buildings": [
             { "name": "噴水池", "emoji": "⛲" },
             { "name": "石橋", "emoji": "🌉" },

@@ -1,0 +1,14 @@
+{
+    "max_days": 30,
+    "festivals": {
+        "harvest": { "name": "楓風豐收祭", "emoji": "🍁", "price": 50000, "days": 7,
+                     "desc": "收成時，小／中／大型格子有 5%／10%／20% 機率多收 1 個",
+                     "extra_chance": { "1": 0.05, "2": 0.1, "3": 0.2 } },
+        "meteor":  { "name": "暄星流星雨", "emoji": "🌠", "price": 50000, "days": 7,
+                     "desc": "慶典期間種下的產物，變異機率變成 2 倍（金色 14%、巨大 5%、彩虹 1%）",
+                     "mutation_mult": 2 },
+        "firefly": { "name": "螢火蟲之夜", "emoji": "✨", "price": 5000, "days": 1,
+                     "desc": "慶典期間種下的產物不會有蟲，保持新鮮的時間變成 2 倍",
+                     "fresh_mult": 2 }
+    }
+}
