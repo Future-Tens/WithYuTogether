@@ -148,36 +148,41 @@ details p { margin-top: 8px; color: var(--muted); }
 footer a { color: var(--accent); }
 footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* 四張卡片：寬螢幕一排 4 張，窄螢幕一排 2 張 */
+.start, .four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 760px) { .start, .four { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <header class="hero">
-    <div class="field" aria-hidden="true">🌱🥕🍅🌽🎃</div>
+    <div class="field" aria-hidden="true">🌾🎣🐮⛏️🎆</div>
     <h1>歡迎來到<span>小鎮</span></h1>
-    <p class="lede">在 Discord 裡經營一塊屬於你的小天地。每天簽到、種菜、下礦坑，把收成賣掉存錢，再去朋友家幫忙澆水。不用記指令，按按鈕就好。</p>
+    <p class="lede">在 Discord 裡經營一塊屬於你的小天地。選一個職業，種田、養魚、顧牧場或挖礦，把收成賣掉存錢，再去朋友家幫忙。不用記指令，按按鈕就好。</p>
   </header>
 
   <div class="start">
-    <div><span class="n">1</span><b>輸入 <code>/小鎮</code></b><span>打開你的農場。第一次進來會拿到 2 塊田和 100 風幣。</span></div>
-    <div><span class="n">2</span><b>按「📅 簽到」</b><span>每天領 50 風幣，台灣時間 00:00 換日。</span></div>
-    <div><span class="n">3</span><b>按「🌱 農田」種下種子</b><span>建議先種 1 小時的小白菜，馬上體驗一輪收成。</span></div>
-    <div><span class="n">4</span><b>按「⛏️ 礦坑」出發</b><span>種田的同時也去挖礦，兩邊一起賺。</span></div>
+    <div><span class="n">1</span><b>輸入 <code>/小鎮</code></b><span>第一次進來會拿到 3 格場地和 100 風幣。</span></div>
+    <div><span class="n">2</span><b>選一個職業</b><span>農夫、漁夫、牧場主、礦工，第一次免費。</span></div>
+    <div><span class="n">3</span><b>按「📅 簽到」</b><span>每天領 50 風幣，台灣時間 00:00 換日。</span></div>
+    <div><span class="n">4</span><b>開始生產</b><span>先選時間最短的產物，馬上體驗一輪收成。</span></div>
   </div>
 
+  <div class="note" style="margin-top:16px"><p>🧧 <b>限定活動「財神到」</b>：2026/12/28～2027/2/10。<a href="event.html" style="color:var(--accent)">看活動介紹 →</a></p></div>
+
   <nav class="toc" aria-label="章節">
-    <a href="#day">一天怎麼玩</a><a href="#farm">種田</a><a href="#rare">稀有作物</a><a href="#mine">挖礦</a><a href="#workshop">工坊與貿易商</a><a href="#friends">拜訪朋友</a><a href="#event">期間活動</a><a href="#activity">活躍點數</a><a href="#quest">任務牆</a><a href="#shop">商店與排行</a><a href="#tips">小撇步</a><a href="#faq">常見問題</a><a href="updates.html">更新日誌</a>
+    <a href="event.html">🧧 限定活動</a><a href="#day">一天怎麼玩</a><a href="#jobs">職業</a><a href="#farm">生產與收成</a><a href="#rare">稀有產物</a><a href="#workshop">工坊與貿易商</a><a href="#friends">拜訪朋友</a><a href="#festival">全服慶典</a><a href="#quest">任務牆</a><a href="#shop">商店與排行</a><a href="#activity">活躍點數</a><a href="#tips">小撇步</a><a href="#faq">常見問題</a><a href="updates.html">更新日誌</a>
   </nav>
 
   <section id="day">
     <h2>一天怎麼玩</h2>
-    <p>作物和礦坑都需要時間，你不用一直掛著，有空回來看看就好。一天來 3 次左右最順，只來一次也沒關係。</p>
+    <p>生產需要時間，你不用一直掛著，有空回來看看就好。一天來 3 次左右最順，只來一次也沒關係。</p>
     <div class="day">
-      <div><span class="t">早上</span><b>簽到、收成</b><span>收昨晚種的作物，換上短作物。</span></div>
-      <div><span class="t">中午</span><b>賣菜、去挖礦</b><span>把收成賣掉，出發一趟 4 小時的礦坑。</span></div>
-      <div><span class="t">傍晚</span><b>逛朋友農場</b><span>澆水、除蟲、按讚，還能賺小費。</span></div>
-      <div><span class="t">睡前</span><b>種長作物</b><span>南瓜、玉米放一整晚剛剛好。</span></div>
+      <div><span class="t">早上</span><b>簽到、收成</b><span>收昨晚的產物，換上時間短的。</span></div>
+      <div><span class="t">中午</span><b>交任務、做加工品</b><span>看看任務牆，剩下的拿去工坊。</span></div>
+      <div><span class="t">傍晚</span><b>逛朋友的小鎮</b><span>幫忙、按讚，還能賺小費。</span></div>
+      <div><span class="t">睡前</span><b>放長時間的</b><span>8 小時以上的產物放一整晚剛剛好。</span></div>
     </div>
     <h3>📅 簽到</h3>
     <p>每天簽到領 <b>50 風幣</b>。我們算的是<b>累計天數</b>，忘記簽到不會歸零，下次繼續累積就好。</p>
@@ -191,11 +196,39 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line);
     </table></div>
   </section>
 
-  <section id="farm">
-    <h2>種田</h2>
-    <p>選一塊空地種下作物（種子錢在種下時扣），等它長大，收成後拿去商店賣。想一次種滿的話，按「🌱 一鍵種植」選一種作物，所有空地都會種上它（風幣不夠時從小號的格子開始種）。生長時間越短，每小時賺得越多；越長的作物則一次賺得多，適合你不在的時候種。</p>
+  <section id="jobs">
+    <h2>職業</h2>
+    <p>小鎮有四種職業，<b>規則一樣，賺得也差不多</b>，差別在生產的東西和時間。挑一個適合你作息的就好。</p>
+    <div class="help four">
+      <div><span class="ic">🌾</span><b>農夫</b><span>種田收成，1～24 小時都有，什麼作息都適合。</span></div>
+      <div><span class="ic">🎣</span><b>漁夫</b><span>養魚撈蝦，0.5～12 小時，適合常常回來看的人。</span></div>
+      <div><span class="ic">🐮</span><b>牧場主</b><span>照顧動物，2～24 小時，適合一天上線兩三次的人。</span></div>
+      <div><span class="ic">⛏️</span><b>礦工</b><span>開採礦脈，1～24 小時，適合作息固定的人。</span></div>
+    </div>
+    <p>每種職業的用語不一樣，但做的是同一件事：</p>
     <div class="tbl"><table>
-      <thead><tr><th>作物</th><th>要多久</th><th class="num">種子</th><th class="num">賣出</th><th class="num">賺</th></tr></thead>
+      <thead><tr><th>職業</th><th>場地</th><th>開始生產</th><th>收成</th><th>朋友幫忙</th><th>出狀況時</th></tr></thead>
+      <tbody>
+        <tr><td>🌾 農夫</td><td>🌱 農田</td><td>種植</td><td>收成</td><td>💧 澆水</td><td>🐛 有蟲，按「除蟲」</td></tr>
+        <tr><td>🎣 漁夫</td><td>🐟 魚塘</td><td>放養</td><td>撈起</td><td>💧 換水</td><td>🦠 長藻，按「除藻」</td></tr>
+        <tr><td>🐮 牧場主</td><td>🐮 畜欄</td><td>餵養</td><td>收取</td><td>🍪 送點心</td><td>🦊 狐狸搗蛋，按「趕狐狸」</td></tr>
+        <tr><td>⛏️ 礦工</td><td>⛏️ 礦脈</td><td>開採</td><td>採收</td><td>🧃 送補給</td><td>🪨 有落石，按「清落石」</td></tr>
+      </tbody>
+    </table></div>
+    <h3>🏛️ 鎮公所與轉職</h3>
+    <p>第一次選職業<b>免費</b>。以前就在玩的居民還沒選之前算是農夫，到首頁的「🏛️ 鎮公所」就能免費選一次。之後想換職業：</p>
+    <ul>
+      <li>每次轉職要 <b>50,000 風幣</b>，之後 <b>7 天</b>內不能再轉。</li>
+      <li>場地數量和等級、工具、工坊都會保留，例如大型農田會變成大型魚塘。</li>
+      <li>轉職前要先清空場地。</li>
+      <li>背包裡的舊產物會留著，但別的職業的產物只能賣，不能加工或交任務。</li>
+    </ul>
+    <h3>各職業的產物</h3>
+    <p class="muted small">時間越短，每小時賺越多；時間越長，一次賺越多，適合你不在的時候。</p>
+    <div>
+      <details open><summary>🌾 農夫</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>產物</th><th>要多久</th><th class="num">成本</th><th class="num">賣出</th><th class="num">賺</th></tr></thead>
       <tbody>
         <tr><td>🥬 小白菜</td><td>1 小時</td><td class="num">10</td><td class="num">30</td><td class="num">+20</td></tr>
         <tr><td>🥕 胡蘿蔔</td><td>2 小時</td><td class="num">20</td><td class="num">56</td><td class="num">+36</td></tr>
@@ -206,9 +239,58 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line);
         <tr><td>🍍 鳳梨</td><td>24 小時</td><td class="num">200</td><td class="num">440</td><td class="num">+240</td></tr>
       </tbody>
     </table></div>
+      </details>
+      <details><summary>🎣 漁夫</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>產物</th><th>要多久</th><th class="num">成本</th><th class="num">賣出</th><th class="num">賺</th></tr></thead>
+      <tbody>
+        <tr><td>🦐 小蝦</td><td>30 分鐘</td><td class="num">5</td><td class="num">15</td><td class="num">+10</td></tr>
+        <tr><td>🐟 鯉魚</td><td>1 小時</td><td class="num">10</td><td class="num">30</td><td class="num">+20</td></tr>
+        <tr><td>🦀 螃蟹</td><td>2 小時</td><td class="num">20</td><td class="num">56</td><td class="num">+36</td></tr>
+        <tr><td>🦑 魷魚</td><td>3 小時</td><td class="num">30</td><td class="num">79</td><td class="num">+49</td></tr>
+        <tr><td>🐡 河豚</td><td>5 小時</td><td class="num">50</td><td class="num">120</td><td class="num">+70</td></tr>
+        <tr><td>🦞 龍蝦</td><td>8 小時</td><td class="num">80</td><td class="num">176</td><td class="num">+96</td></tr>
+        <tr><td>🐙 章魚</td><td>12 小時</td><td class="num">120</td><td class="num">250</td><td class="num">+130</td></tr>
+      </tbody>
+    </table></div>
+      </details>
+      <details><summary>🐮 牧場主</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>產物</th><th>要多久</th><th class="num">成本</th><th class="num">賣出</th><th class="num">賺</th></tr></thead>
+      <tbody>
+        <tr><td>🥚 雞蛋</td><td>2 小時</td><td class="num">20</td><td class="num">56</td><td class="num">+36</td></tr>
+        <tr><td>🥛 牛奶</td><td>4 小時</td><td class="num">40</td><td class="num">100</td><td class="num">+60</td></tr>
+        <tr><td>🧶 羊毛</td><td>6 小時</td><td class="num">60</td><td class="num">138</td><td class="num">+78</td></tr>
+        <tr><td>🍯 蜂蜜</td><td>8 小時</td><td class="num">80</td><td class="num">176</td><td class="num">+96</td></tr>
+        <tr><td>🪶 鵝毛</td><td>12 小時</td><td class="num">120</td><td class="num">250</td><td class="num">+130</td></tr>
+        <tr><td>🍄 松露</td><td>18 小時</td><td class="num">160</td><td class="num">347</td><td class="num">+187</td></tr>
+        <tr><td>🦚 孔雀羽</td><td>24 小時</td><td class="num">200</td><td class="num">440</td><td class="num">+240</td></tr>
+      </tbody>
+    </table></div>
+      </details>
+      <details><summary>⛏️ 礦工</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>產物</th><th>要多久</th><th class="num">成本</th><th class="num">賣出</th><th class="num">賺</th></tr></thead>
+      <tbody>
+        <tr><td>🪨 石頭</td><td>1 小時</td><td class="num">10</td><td class="num">30</td><td class="num">+20</td></tr>
+        <tr><td>🟠 銅礦</td><td>3 小時</td><td class="num">30</td><td class="num">79</td><td class="num">+49</td></tr>
+        <tr><td>⚙️ 鐵礦</td><td>6 小時</td><td class="num">60</td><td class="num">138</td><td class="num">+78</td></tr>
+        <tr><td>🟡 金礦</td><td>8 小時</td><td class="num">80</td><td class="num">176</td><td class="num">+96</td></tr>
+        <tr><td>💎 寶石</td><td>12 小時</td><td class="num">120</td><td class="num">250</td><td class="num">+130</td></tr>
+        <tr><td>🔷 秘銀</td><td>16 小時</td><td class="num">145</td><td class="num">313</td><td class="num">+168</td></tr>
+        <tr><td>🌠 星辰石</td><td>24 小時</td><td class="num">200</td><td class="num">440</td><td class="num">+240</td></tr>
+      </tbody>
+    </table></div>
+      </details>
+    </div>
+  </section>
 
-    <h3>成熟後要記得收</h3>
-    <p>作物熟了之後，有一段「新鮮期」，長度跟它的生長時間一樣（最少 2 小時）。例如南瓜長 8 小時，熟了之後 8 小時內收都是新鮮的。</p>
+  <section id="farm">
+    <h2>生產與收成</h2>
+    <p>選一格空的場地開始生產（成本在開始時扣），時間到了收成，再拿去商店賣。想一次放滿的話，按「一鍵種植」（各職業名稱不同，例如「一鍵放養」），選一種產物，所有空格都會開始生產；風幣不夠時從小號的格子開始。</p>
+
+    <h3>完成後要記得收</h3>
+    <p>完成之後有一段「新鮮期」，長度跟生產時間一樣（最少 2 小時）。例如 8 小時的產物，完成後 8 小時內收都是新鮮的。</p>
     <div class="stages">
       <div class="s0"><b>🌱 生長中</b><span class="muted">耐心等待</span></div>
       <div class="s1"><b>✅ 新鮮</b><span>全額賣出</span></div>
@@ -219,83 +301,100 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line);
     <h3>🔔 私訊通知</h3>
     <p>不想一直回來看的話，在小鎮首頁按「🔕 通知」打開私訊通知（預設是關閉的）。每按一次會依序切換：</p>
     <div class="tbl"><table>
-      <thead><tr><th>模式</th><th>什麼時候私訊你</th></tr></thead>
+      <thead><tr><th>模式</th><th class="num">什麼時候私訊你</th></tr></thead>
       <tbody>
-        <tr><td>🔕 關</td><td>不私訊</td></tr>
-        <tr><td>🔔 每塊</td><td>每塊田一成熟就私訊（同一分鐘成熟的會合在一則）</td></tr>
-        <tr><td>🔔 全部</td><td>所有種了作物的田都成熟才私訊一次</td></tr>
+        <tr><td>🔕 關</td><td class="w">不私訊</td></tr>
+        <tr><td>🔔 每格</td><td class="w">每格一完成就私訊（同一分鐘完成的會合在一則）</td></tr>
+        <tr><td>🔔 全部</td><td class="w">所有使用中的場地都完成才私訊一次</td></tr>
       </tbody>
     </table></div>
-    <p>兩種模式都會在<b>作物過熟前 1 小時</b>、<b>礦坑挖完</b>和<b>工坊做好</b>時私訊你。私訊會寫出是哪個伺服器的小鎮，每個伺服器分開設定。</p>
+    <p>兩種模式都會在<b>過熟前 1 小時</b>和<b>工坊做好</b>時私訊你。私訊會寫出是哪個伺服器的小鎮，每個伺服器分開設定。</p>
     <div class="note"><p>記得開啟這個伺服器的私訊。如果私訊送不出去，通知會自動關閉，下次打開 <code>/小鎮</code> 時會提醒你。</p></div>
 
-    <h3>🐛 小心蟲子</h3>
-    <div class="note warn"><p>作物長大的途中有機會長蟲，最晚在生長進度 80% 時就會出現，收成前一定有時間處理。看到 🐛 記得按「除蟲」，朋友路過也能幫你除。蟲沒除就收成的話，<b>賣價少 30%，稀有變異也會消失</b>。</p></div>
+    <h3>🐛 小心突發狀況</h3>
+    <div class="note warn"><p>生產途中有機會出狀況：農田長蟲、魚塘長藻、狐狸來牧場搗蛋、礦脈有落石。最晚在進度 80% 時就會出現，收成前一定有時間處理，朋友路過也能幫你。沒處理就收成的話，<b>賣價少 30%，稀有變異也會消失</b>。</p></div>
   </section>
 
   <section id="rare">
-    <h2>稀有作物</h2>
-    <p>每一株作物熟的時候都有機會變成稀有品種，熟了才會知道是什麼。你的農場畫面是公開的，長出彩虹作物時大家都看得到。</p>
+    <h2>稀有產物</h2>
+    <p>每一份產物都有機會變成稀有品種，完成時才會知道是什麼。你的小鎮畫面是公開的，出現彩虹產物時大家都看得到。</p>
     <div class="rare">
-      <div><span class="big">🍅</span><b>普通</b><span class="pct">大部分</span><span class="small">原價</span></div>
+      <div><span class="big">🧺</span><b>普通</b><span class="pct">大部分</span><span class="small">原價</span></div>
       <div class="gold"><span class="big">✨</span><b>金色</b><span class="pct">7%</span><span class="small">賣 3 倍價</span></div>
       <div><span class="big">🌟</span><b>巨大</b><span class="pct">2.5%</span><span class="small">收成數量 2 倍</span></div>
       <div class="rainbow"><span class="big">🌈</span><b>彩虹</b><span class="pct">0.5%</span><span class="small">賣 8 倍價，全伺服器公告</span></div>
     </div>
     <ul>
-      <li><b>朋友幫你澆水</b>，長出稀有作物的機會會變高。</li>
-      <li><b>過熟才收</b>的稀有作物還是有倍率，只是先打 5 折。</li>
-      <li><b>有蟲沒除</b>，稀有變異就沒了。</li>
+      <li><b>朋友來幫忙</b>（澆水、換水、送點心、送補給），出現稀有產物的機會會變高。</li>
+      <li>全服慶典「🌠 暄星流星雨」期間，稀有機率是平常的 2 倍。</li>
+      <li><b>過熟才收</b>的稀有產物還是有倍率，只是先打 5 折。</li>
+      <li><b>突發狀況沒處理</b>，稀有變異就沒了。</li>
     </ul>
-  </section>
-
-  <section id="mine">
-    <h2>挖礦</h2>
-    <p>一次可以出發一趟，時間到了回來按「收取」。礦石<b>不會壞</b>，忘了收也沒關係，可以慢慢存起來再賣。</p>
-    <div class="tbl"><table>
-      <thead><tr><th>行程</th><th>時間</th><th class="num">每趟</th><th class="w">可能挖到</th></tr></thead>
-      <tbody>
-        <tr><td>淺層</td><td>1 小時</td><td class="num">9 個</td><td class="w">多半是石頭和銅礦</td></tr>
-        <tr><td>中層</td><td>4 小時</td><td class="num">18 個</td><td class="w">鐵礦、金礦比較常見</td></tr>
-        <tr><td>深層</td><td>8 小時</td><td class="num">30 個</td><td class="w">挖得多，💎 寶石從這裡開始出現</td></tr>
-        <tr><td>🌋 地心（需要 Lv3 十字鎬）</td><td>12 小時</td><td class="num">42 個</td><td class="w">稀有礦最多，🌠 星辰石只在這裡出現</td></tr>
-      </tbody>
-    </table></div>
-    <div class="tbl"><table>
-      <thead><tr><th>礦物</th><th class="num">賣出</th></tr></thead>
-      <tbody>
-        <tr><td>🪨 石頭</td><td class="num">2</td></tr>
-        <tr><td>🟠 銅礦</td><td class="num">8</td></tr>
-        <tr><td>⚙️ 鐵礦</td><td class="num">15</td></tr>
-        <tr><td>🟡 金礦</td><td class="num">40</td></tr>
-        <tr><td>💎 寶石</td><td class="num">120</td></tr>
-        <tr><td>🔷 秘銀（Lv2 十字鎬以上）</td><td class="num">200</td></tr>
-        <tr><td>🌠 星辰石（Lv3 十字鎬，只在地心）</td><td class="num">500</td></tr>
-        <tr><td>🎁 寶箱（偶爾挖到）</td><td class="num">100–300 風幣</td></tr>
-      </tbody>
-    </table></div>
   </section>
 
   <section id="workshop">
     <h2>工坊與貿易商</h2>
-    <p>在小鎮首頁按「🏭 工坊」，花 <b>800 風幣</b>解鎖後，就能把作物和礦石做成更值錢的<b>加工品</b>。選一個配方，材料會馬上扣掉，時間到了回來按「📦 領取做好的加工品」。</p>
+    <p>在小鎮首頁按「🏭 工坊」，花 <b>800 風幣</b>解鎖後，就能把自己職業的產物做成更值錢的<b>加工品</b>。每種職業有 6 種配方，都是 1 小時做好。選一個配方，材料會馬上扣掉，時間到了回來按「📦 領取做好的加工品」。</p>
     <ul>
-      <li><b>過熟、有蟲的作物也算全價！</b>做加工品時會先用品質最差的，來不及收的作物最適合拿來加工。</li>
-      <li>有突變的作物（金色、巨大、彩虹）<b>不會</b>被拿去加工，可以放心留著交任務。</li>
-      <li>一開始有 1 個製作槽，一個槽一次做一份。之後可以加到 3 個：第 2 槽要 2,000 風幣＋⚙️鐵礦 ×20，第 3 槽要 6,000 風幣＋🔷秘銀 ×5。</li>
+      <li><b>過熟、出過狀況的產物也算全價！</b>做加工品時會先用品質最差的，來不及收的最適合拿來加工。</li>
+      <li>稀有產物（金色、巨大、彩虹）<b>不會</b>被拿去加工，可以放心留著交任務。</li>
+      <li>中級配方要 Lv2 工具，高級配方要 Lv3 工具，到商店升級。</li>
+      <li>一開始有 1 個製作槽，一個槽一次做一份。第 2 槽 2,300 風幣，第 3 槽 7,000 風幣。</li>
     </ul>
+    <div>
+      <details open><summary>🌾 農夫的配方</summary>
     <div class="tbl"><table>
-      <thead><tr><th>加工品</th><th class="w">材料</th><th>時間</th><th class="num">基準價</th></tr></thead>
+      <thead><tr><th>加工品</th><th class="num">材料</th><th>工具</th><th class="num">基準價</th></tr></thead>
       <tbody>
-        <tr><td>🥬 醃白菜</td><td class="w">小白菜 ×4＋石頭 ×5</td><td>1 小時</td><td class="num">140</td></tr>
-        <tr><td>🥫 番茄醬</td><td class="w">番茄 ×3＋銅礦 ×2</td><td>1 小時</td><td class="num">340</td></tr>
-        <tr><td>🌽 玉米罐頭（Lv2 十字鎬）</td><td class="w">玉米 ×3＋鐵礦 ×3</td><td>1 小時</td><td class="num">490</td></tr>
-        <tr><td>🥧 南瓜派（Lv2 十字鎬）</td><td class="w">南瓜 ×2＋胡蘿蔔 ×2＋銅礦 ×3</td><td>1 小時</td><td class="num">520</td></tr>
-        <tr><td>🍍 黃金鳳梨（Lv3 十字鎬）</td><td class="w">鳳梨 ×2＋金礦 ×4</td><td>1 小時</td><td class="num">1,100</td></tr>
-        <tr><td>💍 寶石首飾（Lv3 十字鎬）</td><td class="w">寶石 ×2＋秘銀 ×1</td><td>1 小時</td><td class="num">470</td></tr>
-        <tr><td>🫙 星辰果醬（Lv3 十字鎬）</td><td class="w">西瓜 ×2＋星辰石 ×1</td><td>1 小時</td><td class="num">1,060</td></tr>
+        <tr><td>🥬 醃白菜</td><td class="w">小白菜 ×5</td><td>Lv1</td><td class="num">160</td></tr>
+        <tr><td>🥫 番茄醬</td><td class="w">番茄 ×3＋小白菜 ×1</td><td>Lv1</td><td class="num">350</td></tr>
+        <tr><td>🌽 玉米罐頭</td><td class="w">玉米 ×3＋胡蘿蔔 ×1</td><td>Lv2</td><td class="num">500</td></tr>
+        <tr><td>🥧 南瓜派</td><td class="w">南瓜 ×2＋胡蘿蔔 ×2＋小白菜 ×1</td><td>Lv2</td><td class="num">520</td></tr>
+        <tr><td>🍍 黃金鳳梨</td><td class="w">鳳梨 ×2＋南瓜 ×1</td><td>Lv3</td><td class="num">1,120</td></tr>
+        <tr><td>🫙 星辰果醬</td><td class="w">西瓜 ×2＋鳳梨 ×1＋胡蘿蔔 ×1</td><td>Lv3</td><td class="num">1,060</td></tr>
       </tbody>
     </table></div>
+      </details>
+      <details><summary>🎣 漁夫的配方</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>加工品</th><th class="num">材料</th><th>工具</th><th class="num">基準價</th></tr></thead>
+      <tbody>
+        <tr><td>🍥 魚板</td><td class="w">鯉魚 ×4＋小蝦 ×2</td><td>Lv1</td><td class="num">160</td></tr>
+        <tr><td>🍲 海鮮湯</td><td class="w">螃蟹 ×4＋小蝦 ×6</td><td>Lv1</td><td class="num">330</td></tr>
+        <tr><td>🥘 河豚火鍋</td><td class="w">河豚 ×3＋鯉魚 ×3</td><td>Lv2</td><td class="num">480</td></tr>
+        <tr><td>🍱 海鮮拼盤</td><td class="w">龍蝦 ×2＋魷魚 ×2</td><td>Lv2</td><td class="num">540</td></tr>
+        <tr><td>🍢 黃金章魚燒</td><td class="w">章魚 ×4＋螃蟹 ×1</td><td>Lv3</td><td class="num">1,120</td></tr>
+        <tr><td>🍣 星辰壽司</td><td class="w">龍蝦 ×3＋章魚 ×2</td><td>Lv3</td><td class="num">1,090</td></tr>
+      </tbody>
+    </table></div>
+      </details>
+      <details><summary>🐮 牧場主的配方</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>加工品</th><th class="num">材料</th><th>工具</th><th class="num">基準價</th></tr></thead>
+      <tbody>
+        <tr><td>🍮 布丁</td><td class="w">雞蛋 ×3</td><td>Lv1</td><td class="num">180</td></tr>
+        <tr><td>🧀 起司</td><td class="w">牛奶 ×3</td><td>Lv1</td><td class="num">320</td></tr>
+        <tr><td>🧥 毛衣</td><td class="w">羊毛 ×3＋雞蛋 ×1</td><td>Lv2</td><td class="num">500</td></tr>
+        <tr><td>🍰 蜂蜜蛋糕</td><td class="w">蜂蜜 ×2＋雞蛋 ×1＋牛奶 ×1</td><td>Lv2</td><td class="num">540</td></tr>
+        <tr><td>🎐 黃金羽扇</td><td class="w">孔雀羽 ×2＋鵝毛 ×1</td><td>Lv3</td><td class="num">1,200</td></tr>
+        <tr><td>🫕 星辰松露醬</td><td class="w">松露 ×2＋牛奶 ×3</td><td>Lv3</td><td class="num">1,050</td></tr>
+      </tbody>
+    </table></div>
+      </details>
+      <details><summary>⛏️ 礦工的配方</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>加工品</th><th class="num">材料</th><th>工具</th><th class="num">基準價</th></tr></thead>
+      <tbody>
+        <tr><td>🗿 石像</td><td class="w">石頭 ×5</td><td>Lv1</td><td class="num">160</td></tr>
+        <tr><td>🔔 銅鐘</td><td class="w">銅礦 ×4</td><td>Lv1</td><td class="num">330</td></tr>
+        <tr><td>🍳 鐵鍋</td><td class="w">鐵礦 ×3＋石頭 ×2</td><td>Lv2</td><td class="num">500</td></tr>
+        <tr><td>⌚ 金懷錶</td><td class="w">金礦 ×2＋銅礦 ×2</td><td>Lv2</td><td class="num">540</td></tr>
+        <tr><td>🗡️ 秘銀劍</td><td class="w">秘銀 ×3＋石頭 ×2</td><td>Lv3</td><td class="num">1,060</td></tr>
+        <tr><td>👑 星辰王冠</td><td class="w">星辰石 ×2＋寶石 ×1</td><td>Lv3</td><td class="num">1,200</td></tr>
+      </tbody>
+    </table></div>
+      </details>
+    </div>
     <h3>✨ 品質</h3>
     <p>每份加工品都有品質，開始製作時就決定好了，領取時才揭曉。</p>
     <div class="rare">
@@ -304,7 +403,7 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line);
       <div class="rainbow"><span class="big">🌟</span><b>完美</b><span class="pct">1%</span><span class="small">賣 3 倍價，全伺服器公告</span></div>
     </div>
     <h3>🧳 貿易商與每日行情</h3>
-    <p>加工品要賣給「🧳 貿易商」（商店不收加工品）。貿易商的收購價<b>每天都不一樣</b>：每種加工品每天在基準價的 <b>±20%</b> 之間變動，台灣時間 00:00 換行情，同一個伺服器的大家看到的都一樣。作物和礦石的價格不受影響。</p>
+    <p>加工品要賣給「🧳 貿易商」（商店不收加工品）。貿易商的收購價<b>每天都不一樣</b>：每種加工品每天在基準價的 <b>±20%</b> 之間變動，台灣時間 00:00 換行情，同一個伺服器的大家看到的都一樣。產物的價格不受影響。</p>
     <ul>
       <li>貿易商會列出每種加工品今天的價格、比昨天漲或跌多少、近 7 天的走勢，以及你持有的數量。</li>
       <li>加工品<b>不會壞</b>，行情不好可以先留著，等漲價再賣。</li>
@@ -316,111 +415,107 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line);
 
   <section id="friends">
     <h2>拜訪朋友</h2>
-    <p>看到朋友的農場訊息，直接按最下排的按鈕就能幫忙；想主動去逛逛的話，在任何一個小鎮首頁按「🏘️ 拜訪」，從成員選單挑一位朋友；也可以輸入 <code>/小鎮</code> 並在「成員」選項選朋友。拜訪畫面<b>只有你看得到</b>，上面只有澆水、除蟲、按讚、「🔄 重新整理」和換人拜訪的選單，不會洗版頻道。互相幫忙兩邊都有好處。</p>
+    <p>看到朋友的小鎮訊息，直接按最下排的按鈕就能幫忙；想主動去逛逛的話，在任何一個小鎮首頁按「🏘️ 拜訪」，從成員選單挑一位朋友；也可以輸入 <code>/小鎮</code> 並在「成員」選項選朋友。拜訪畫面<b>只有你看得到</b>，上面只有幫忙、按讚、「🔄 重新整理」和換人拜訪的選單，不會洗版頻道。互相幫忙兩邊都有好處。</p>
     <div class="help">
-      <div><span class="ic">💧</span><b>澆水</b><span>讓朋友的作物長快一點，稀有機會也變高。你們兩個各得 5 風幣。</span><span class="lim">每天最多幫 5 次，同一位朋友每天 1 次</span></div>
-      <div><span class="ic">🐛</span><b>除蟲</b><span>幫朋友把蟲趕走，保住他的收成。你拿 10 風幣謝禮。</span><span class="lim">作物有蟲的時候才能按</span></div>
-      <div><span class="ic">❤️</span><b>按讚</b><span>給朋友的農場一顆愛心，人氣會顯示在他的農場上，也有排行榜。</span><span class="lim">同一位朋友每天 1 次</span></div>
+      <div><span class="ic">💧</span><b>幫忙</b><span>澆水、換水、送點心或送補給，看朋友的職業。讓他的產物快一點完成，稀有機會也變高，你們兩個各得 5 風幣。</span><span class="lim">每天最多幫 5 次，同一位朋友每天 1 次</span></div>
+      <div><span class="ic">🐛</span><b>處理突發狀況</b><span>除蟲、除藻、趕狐狸或清落石，保住朋友的收成。每格拿 10 風幣謝禮。</span><span class="lim">場地出狀況的時候才能按</span></div>
+      <div><span class="ic">❤️</span><b>按讚</b><span>給朋友的小鎮一顆愛心，人氣會顯示在他的首頁，也有排行榜。</span><span class="lim">同一位朋友每天 1 次</span></div>
     </div>
-    <p class="muted small">別人只能幫忙，不能收你的菜，也不能動你的東西。</p>
+    <p class="muted small">別人只能幫忙，不能收你的產物，也不能動你的東西。</p>
   </section>
 
-  <section id="event">
-    <h2>期間活動</h2>
-    <p class="muted small">⏳ 活躍點數與期間活動<b>目前準備中</b>，開放時會在公告頻道通知。期間活動和活躍點數只在指定的伺服器開放；有開放的伺服器，小鎮首頁第四排會出現活動按鈕和「🎁 活躍」。</p>
-    <p>每 <b>4 週</b>換一種活動玩法，一期接一期。首頁的活動按鈕會跟著當期活動換名字，活動開始和結束時都會在公告頻道通知。參加活動每次可以拿 <b>5 活躍點數</b>，每天最多 50 點。</p>
-    <h3>🏛️ 公共設施</h3>
-    <p>全伺服器一起蓋公共設施！每座設施要 <b>1 種作物 ×20、1 種礦物 ×20、1 種加工品 ×3</b>，種類每座隨機。大家把東西捐進去，三樣都湊齊就蓋好了，下一座馬上開工。</p>
-    <ul>
-      <li>每按一次捐 <b>1 個</b>，拿 5 活躍點數。一天前 10 次有點數，之後還能繼續捐，貢獻照樣算。</li>
-      <li>作物只收<b>沒有突變</b>的，會先捐品質最差的，<b>過熟、被蟲咬過的也算全價</b>。加工品任何品質都收，先捐普通的。</li>
-      <li><b>貢獻</b>＝你捐出物品的原價總和。設施蓋好時會公告貢獻前 3 名。公共設施<b>不發風幣</b>，參加的獎勵是活躍點數。</li>
-          </ul>
-  </section>
-
-  <section id="activity">
-    <h2>活躍點數與楓之谷虛寶</h2>
-    <p>每天在小鎮簽到、幫朋友、參加期間活動，就能累積<b>活躍點數</b>，拿來兌換管理員準備的<b>楓之谷虛寶</b>。活躍點數和風幣是分開的。</p>
+  <section id="festival">
+    <h2>全服慶典</h2>
+    <p>在小鎮首頁按「🎆 全服慶典」，花風幣施放慶典，<b>整個伺服器一起享受</b>效果。每次施放都會在公告頻道通知大家。</p>
     <div class="tbl"><table>
-      <thead><tr><th>怎麼拿</th><th class="num">每次</th><th class="num">每天最多</th></tr></thead>
+      <thead><tr><th>慶典</th><th class="num">價格</th><th class="num">天數</th><th class="num">效果</th></tr></thead>
       <tbody>
-        <tr><td>📅 簽到</td><td class="num">20</td><td class="num">20</td></tr>
-        <tr><td>💧 幫朋友澆水、🐛 幫朋友除蟲（合計）</td><td class="num">2</td><td class="num">20</td></tr>
-        <tr><td>❤️ 幫朋友按讚</td><td class="num">2</td><td class="num">10</td></tr>
-        <tr><td>🎪 參加期間活動</td><td class="num">5</td><td class="num">50</td></tr>
+        <tr><td>🍁 楓風豐收祭</td><td class="num">50,000</td><td class="num">7 天</td><td class="w">收成時，小／中／大型格子有 5%／10%／20% 機率多收 1 個</td></tr>
+        <tr><td>🌠 暄星流星雨</td><td class="num">50,000</td><td class="num">7 天</td><td class="w">慶典期間種下的產物，變異機率變成 2 倍（金色 14%、巨大 5%、彩虹 1%）</td></tr>
+        <tr><td>✨ 螢火蟲之夜</td><td class="num">5,000</td><td class="num">1 天</td><td class="w">慶典期間種下的產物不會有蟲，保持新鮮的時間變成 2 倍</td></tr>
       </tbody>
     </table></div>
     <ul>
-      <li>點數在<b>每月 1 號台灣時間 00:00 歸零</b>，月底前記得換掉。</li>
-      <li>按首頁的「🎁 活躍」或輸入 <code>/活躍</code>，可以看到本月點數、今天拿了幾點、每個獎品還剩幾個，以及你的兌換紀錄。</li>
-      <li>每個獎品<b>每人每天可以換 1 次</b>。獎品每月有固定數量，<b>每月 1 號補貨</b>，先換先得。</li>
-      <li>兌換要按兩次：第一次按會變成紅色的「確定兌換？」，再按一次才會扣點數。</li>
-      <li>兌換時會記錄你<b>當下的伺服器暱稱</b>，管理員會照這個名字在遊戲裡發給你，發好後 bot 會私訊通知。<b>兌換前請先把伺服器暱稱改成你的楓之谷角色名稱！</b></li>
+      <li>同一種慶典可以累積天數，最多 <b>30 天</b>；不同慶典可以同時進行。</li>
+      <li>流星雨和螢火蟲之夜的效果在<b>開始生產的時候</b>決定，慶典結束後才完成也算數；慶典前就在生產的不受影響。</li>
+      <li>豐收祭看<b>收成的時候</b>，慶典期間收成才有機會多收。</li>
+      <li>要按兩次才會施放，避免手滑。</li>
     </ul>
+  </section>
+
+  <section id="event">
+    <h2>限定活動</h2>
+    <p>限定活動有固定的開始和結束日期，規則、獎勵都寫在<a href="event.html" style="color:var(--accent)">限定活動介紹</a>。活動只在指定的伺服器舉辦，舉辦時小鎮首頁第三排會出現活動按鈕。</p>
   </section>
 
   <section id="quest">
     <h2>任務牆</h2>
-    <p>在小鎮首頁按「📜 任務牆」。牆上隨時有 6 個任務，<b>整個伺服器共用</b>：大家看到的都一樣，<b>誰先交付誰拿獎勵</b>。任務要的是背包裡的作物或加工品（不收礦石，礦石留著做加工品），交付時會扣掉，換到比直接賣掉更多的風幣。</p>
+    <p>在小鎮首頁按「📜 任務牆」。每種職業各有一面，牆上隨時有 6 個任務，<b>同職業的居民共用</b>：<b>誰先交付誰拿獎勵</b>。任務要的是自己職業的產物或加工品，交付時會從背包扣掉，換到比直接賣掉更多的風幣。</p>
     <div class="tbl"><table>
       <thead><tr><th>稀有度</th><th class="num">出現機率</th><th class="num">獎勵</th><th class="w">期限與內容</th></tr></thead>
       <tbody>
-        <tr><td>⚪ 普通</td><td class="num">45%</td><td class="num">市價 ×1.3</td><td class="w">24 小時 · 一般作物或初級加工品</td></tr>
-        <tr><td>🔵 稀有</td><td class="num">30%</td><td class="num">市價 ×1.75</td><td class="w">24 小時 · 數量較多、長作物，或 1 株金色作物</td></tr>
-        <tr><td>🟣 罕見</td><td class="num">19%</td><td class="num">市價 ×2.25</td><td class="w">24 小時 · 長作物組合、金色作物或中級加工品</td></tr>
-        <tr><td>🟡 傳說</td><td class="num">4.5%</td><td class="num">市價 ×3.25</td><td class="w">24 小時 · 彩虹作物、大量金色作物或高級加工品</td></tr>
+        <tr><td>⚪ 普通</td><td class="num">45%</td><td class="num">市價 ×1.3</td><td class="w">24 小時 · 一般產物或初級加工品</td></tr>
+        <tr><td>🔵 稀有</td><td class="num">30%</td><td class="num">市價 ×1.75</td><td class="w">24 小時 · 數量較多、長產物，或 1 份金色產物</td></tr>
+        <tr><td>🟣 罕見</td><td class="num">19%</td><td class="num">市價 ×2.25</td><td class="w">24 小時 · 長產物組合、金色產物或中級加工品</td></tr>
+        <tr><td>🟡 傳說</td><td class="num">4.5%</td><td class="num">市價 ×3.25</td><td class="w">24 小時 · 彩虹產物、大量金色產物或高級加工品</td></tr>
         <tr><td>🌈 神話</td><td class="num">1.5%</td><td class="num">市價 ×4.5</td><td class="w">24 小時 · 大型組合，伺服器傳說級的挑戰</td></tr>
       </tbody>
     </table></div>
     <ul>
-      <li>任務被完成後，那一格會在 <b>30 分鐘</b>後換上新任務；過期沒人完成的任務會直接換掉。</li>
-      <li>作物只收 <b>100% 新鮮</b>的，過熟或被蟲咬過的不算。</li>
+      <li>任務被完成後，那一格會在 <b>5 分鐘</b>後換上新任務；過期沒人完成的任務會直接換掉。</li>
+      <li>產物只收 <b>100% 新鮮</b>的，過熟或出過狀況的不算。</li>
       <li>加工品任務<b>任何品質都算</b>，交付時會先用普通的，精緻和完美的會留著。獎勵依基準價計算，不受當天行情影響。初級加工品出現在普通～稀有任務，中級在稀有～罕見，高級在傳說～神話。</li>
-      <li>「任意金色作物」這類需求，任何一種符合的作物都能交，會先用你背包裡最便宜的那種。獎勵依你<b>實際交出的作物</b>計價，交越貴的拿越多；任務牆上會顯示「xxx 風幣起」，物品夠的時候也會顯示你現在交付能拿多少。</li>
+      <li>「任意金色產物」這類需求，任何一種符合的產物都能交，會先用你背包裡最便宜的那種。獎勵依你<b>實際交出的產物</b>計價，交越貴的拿越多；任務牆上會顯示「xxx 風幣起」，物品夠的時候也會顯示你現在交付能拿多少。</li>
       <li>沒有每日次數上限，搶得到就是你的。</li>
       <li>🟡 傳說和 🌈 神話任務出現、被完成時，會在伺服器的公告頻道通知大家。</li>
     </ul>
     <h3>🏅 成就與稱號</h3>
-    <p>種田、挖礦、加工、幫朋友、存錢、做任務都能解鎖成就，共 44 個。在首頁按「🏅 成就」可以看到每個成就的進度，並選一個裝備成稱號，顯示在你的小鎮標題旁邊。以前玩的紀錄也會算進去。標 📢 的成就解鎖時會在公告頻道通知大家。</p>
+    <p>生產、加工、幫朋友、存錢、做任務都能解鎖成就，共 49 個。在首頁按「🏅 成就」可以看到每個成就的進度，並選一個裝備成稱號，顯示在你的小鎮標題旁邊。標 📢 的成就解鎖時會在公告頻道通知大家。</p>
+    <p>另外有<b>絕版稱號</b>：「👨‍🌾 初代農夫」送給職業開放前就住在小鎮的居民；限定活動的前三名也有專屬稱號。沒有的人看不到這些項目。</p>
     <div class="tbl"><table>
-      <thead><tr><th>分類</th><th>稱號</th><th class="w">條件</th></tr></thead>
+      <thead><tr><th>分類</th><th>稱號</th><th class="num">條件</th></tr></thead>
       <tbody>
         <tr><td>📅 簽到</td><td>📅 新來的鄰居</td><td class="w">累計簽到 7 天</td></tr>
         <tr><td>📅 簽到</td><td>🗓️ 小鎮常客</td><td class="w">累計簽到 30 天</td></tr>
         <tr><td>📅 簽到</td><td>🏘️ 老街坊</td><td class="w">累計簽到 100 天</td></tr>
         <tr><td>📅 簽到</td><td>🏛️ 小鎮元老 📢</td><td class="w">累計簽到 365 天</td></tr>
-        <tr><td>🌱 農田</td><td>🌱 第一份收成</td><td class="w">收成 1 株作物</td></tr>
-        <tr><td>🌱 農田</td><td>🧺 勤勞農夫</td><td class="w">收成 100 株作物</td></tr>
-        <tr><td>🌱 農田</td><td>🌾 豐收達人</td><td class="w">收成 500 株作物</td></tr>
-        <tr><td>🌱 農田</td><td>🚜 農業大亨</td><td class="w">收成 2000 株作物</td></tr>
-        <tr><td>🌱 農田</td><td>🍀 幸運兒</td><td class="w">收成 1 株稀有作物（金色、巨大或彩虹）</td></tr>
-        <tr><td>🌱 農田</td><td>✨ 點石成金</td><td class="w">收成 10 株金色作物</td></tr>
-        <tr><td>🌱 農田</td><td>🌈 彩虹之子</td><td class="w">收成 1 株彩虹作物</td></tr>
-        <tr><td>🌱 農田</td><td>🌈 追虹者 📢</td><td class="w">收成 10 株彩虹作物</td></tr>
-        <tr><td>🌱 農田</td><td>🟫 大地主</td><td class="w">解鎖全部 5 塊田</td></tr>
-        <tr><td>🌱 農田</td><td>⬆️ 農地改良</td><td class="w">第一次升級農田</td></tr>
-        <tr><td>🌱 農田</td><td>🏰 農場帝國 📢</td><td class="w">5 塊田全部升到大型</td></tr>
-        <tr><td>⛏️ 礦坑</td><td>⛏️ 初次下礦</td><td class="w">完成 1 趟挖礦</td></tr>
-        <tr><td>⛏️ 礦坑</td><td>🪨 礦坑老手</td><td class="w">完成 50 趟挖礦</td></tr>
-        <tr><td>⛏️ 礦坑</td><td>🕳️ 地底居民</td><td class="w">完成 200 趟挖礦</td></tr>
-        <tr><td>⛏️ 礦坑</td><td>🎁 寶箱獵人</td><td class="w">挖到 5 個寶箱</td></tr>
-        <tr><td>⛏️ 礦坑</td><td>🔷 秘銀礦工</td><td class="w">挖到 10 塊秘銀</td></tr>
-        <tr><td>⛏️ 礦坑</td><td>🌠 摘星者</td><td class="w">挖到 1 顆星辰石</td></tr>
-        <tr><td>⛏️ 礦坑</td><td>🛠️ 頂級裝備</td><td class="w">十字鎬升到 Lv3</td></tr>
+        <tr><td>🌱 場地</td><td>🌱 第一份收成</td><td class="w">收成 1 份產物</td></tr>
+        <tr><td>🌱 場地</td><td>🧺 勤勞居民</td><td class="w">收成 100 份產物</td></tr>
+        <tr><td>🌱 場地</td><td>🌾 豐收達人</td><td class="w">收成 500 份產物</td></tr>
+        <tr><td>🌱 場地</td><td>🚜 產業大亨</td><td class="w">收成 2000 份產物</td></tr>
+        <tr><td>🌱 場地</td><td>🍀 幸運兒</td><td class="w">收成 1 份稀有產物（金色、巨大或彩虹）</td></tr>
+        <tr><td>🌱 場地</td><td>✨ 點石成金</td><td class="w">收成 10 份金色產物</td></tr>
+        <tr><td>🌱 場地</td><td>🌈 彩虹之子</td><td class="w">收成 1 份彩虹產物</td></tr>
+        <tr><td>🌱 場地</td><td>🌈 追虹者 📢</td><td class="w">收成 10 份彩虹產物</td></tr>
+        <tr><td>🌱 場地</td><td>🟫 大地主</td><td class="w">擁有 5 格場地</td></tr>
+        <tr><td>🌱 場地</td><td>⬆️ 場地改良</td><td class="w">第一次升級場地</td></tr>
+        <tr><td>🌱 場地</td><td>🏰 產業帝國 📢</td><td class="w">5 格場地升到大型</td></tr>
+        <tr><td>⛏️ 礦工與工具</td><td>⛏️ 初次下礦</td><td class="w">礦工採收 1 次礦脈</td></tr>
+        <tr><td>⛏️ 礦工與工具</td><td>🪨 礦坑老手</td><td class="w">礦工採收 50 次礦脈</td></tr>
+        <tr><td>⛏️ 礦工與工具</td><td>🕳️ 地底居民</td><td class="w">礦工採收 200 次礦脈</td></tr>
+        <tr><td>⛏️ 礦工與工具</td><td>🔷 秘銀礦工</td><td class="w">礦工採收 10 個秘銀</td></tr>
+        <tr><td>⛏️ 礦工與工具</td><td>🌠 摘星者</td><td class="w">礦工採收 1 個星辰石</td></tr>
+        <tr><td>⛏️ 礦工與工具</td><td>🛠️ 頂級裝備</td><td class="w">工具升到 Lv3</td></tr>
         <tr><td>🏭 工坊</td><td>🏭 初次加工</td><td class="w">領取 1 個加工品</td></tr>
         <tr><td>🏭 工坊</td><td>🧑‍🍳 工坊師傅</td><td class="w">領取 50 個加工品</td></tr>
         <tr><td>🏭 工坊</td><td>🏆 加工大師 📢</td><td class="w">領取 300 個加工品</td></tr>
-        <tr><td>🏭 工坊</td><td>🧰 全能工匠</td><td class="w">做出全部 7 種加工品</td></tr>
+        <tr><td>🏭 工坊</td><td>🧰 全能工匠</td><td class="w">做出 6 種加工品</td></tr>
         <tr><td>🏭 工坊</td><td>🌟 完美主義</td><td class="w">做出 1 個完美加工品</td></tr>
         <tr><td>🏭 工坊</td><td>💫 匠心獨具 📢</td><td class="w">做出 10 個完美加工品</td></tr>
         <tr><td>🤝 社交</td><td>💧 好幫手</td><td class="w">幫朋友澆水 10 次</td></tr>
         <tr><td>🤝 社交</td><td>💦 園藝志工</td><td class="w">幫朋友澆水 100 次</td></tr>
         <tr><td>🤝 社交</td><td>🐛 除蟲專家</td><td class="w">幫朋友除蟲 20 次</td></tr>
         <tr><td>🤝 社交</td><td>👍 熱情鄰居</td><td class="w">幫別人按讚 30 次</td></tr>
-        <tr><td>🤝 社交</td><td>❤️ 人氣農場</td><td class="w">農場收到 10 個讚</td></tr>
-        <tr><td>🤝 社交</td><td>🌟 小鎮明星 📢</td><td class="w">農場收到 100 個讚</td></tr>
+        <tr><td>🤝 社交</td><td>❤️ 人氣小鎮</td><td class="w">小鎮收到 10 個讚</td></tr>
+        <tr><td>🤝 社交</td><td>🌟 小鎮明星 📢</td><td class="w">小鎮收到 100 個讚</td></tr>
         <tr><td>💰 財富</td><td>💰 小有積蓄</td><td class="w">累計賣出 10,000 風幣</td></tr>
         <tr><td>💰 財富</td><td>💎 富甲一方 📢</td><td class="w">累計賣出 100,000 風幣</td></tr>
+        <tr><td>🏛️ 職業</td><td>🌾 資深農夫</td><td class="w">以農夫收成 1000 份</td></tr>
+        <tr><td>🏛️ 職業</td><td>🎣 資深漁夫</td><td class="w">以漁夫收成 1000 份</td></tr>
+        <tr><td>🏛️ 職業</td><td>🐮 資深牧場主</td><td class="w">以牧場主收成 1000 份</td></tr>
+        <tr><td>🏛️ 職業</td><td>⛏️ 資深礦工</td><td class="w">以礦工收成 1000 份</td></tr>
+        <tr><td>🏛️ 職業</td><td>🏛️ 人生轉彎</td><td class="w">付費轉職 1 次</td></tr>
+        <tr><td>🏛️ 職業</td><td>🌍 百工達人 📢</td><td class="w">四種職業都當過</td></tr>
         <tr><td>📜 任務</td><td>📜 小鎮跑腿</td><td class="w">完成第 1 個任務</td></tr>
         <tr><td>📜 任務</td><td>📜 任務好手</td><td class="w">完成 10 個任務</td></tr>
         <tr><td>📜 任務</td><td>🎖️ 任務達人</td><td class="w">完成 50 個任務</td></tr>
@@ -435,57 +530,81 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line);
 
   <section id="shop">
     <h2>商店與排行</h2>
-    <p>收成和挖到的東西拿到商店賣。按「🧺 賣出普通作物」或「⛏️ 賣出普通礦物」可以一次賣掉同一類的普通物品，<b>⭐ 稀有物品會留著</b>（金色、巨大、彩虹作物，以及金礦、寶石、秘銀、星辰石），方便之後交任務或做加工品；想全部清掉就按「全部賣出」，或從選單挑一樣賣。加工品不在商店賣，請到「🧳 貿易商」。</p>
-    <p>存下來的錢可以拿來擴大農場、升級工具。</p>
+    <p>產物拿到商店賣。按「🧺 賣出普通產物」可以一次賣掉所有普通產物，<b>⭐ 稀有產物會留著</b>（金色、巨大、彩虹），方便之後交任務；想全部清掉就按「全部賣出」，或從選單挑一樣賣。加工品不在商店賣，請到「🧳 貿易商」。</p>
+    <p>存下來的錢可以拿來擴大場地、升級工具。</p>
     <div class="tbl"><table>
-      <thead><tr><th>項目</th><th class="num">價格</th><th class="w">效果</th></tr></thead>
+      <thead><tr><th>項目</th><th class="num">價格</th><th class="num">效果</th></tr></thead>
       <tbody>
-        <tr><td>第 3 塊田</td><td class="num">300</td><td class="w">同時種 3 株作物</td></tr>
-        <tr><td>第 4 塊田</td><td class="num">1,000</td><td class="w">同時種 4 株作物</td></tr>
-        <tr><td>第 5 塊田</td><td class="num">2,500</td><td class="w">同時種 5 株作物（上限）</td></tr>
-        <tr><td>十字鎬 Lv2</td><td class="num">500</td><td class="w">更容易挖到稀有礦，可挖到 🔷 秘銀</td></tr>
-        <tr><td>十字鎬 Lv3</td><td class="num">1,500</td><td class="w">稀有礦更多，挖礦時間縮短 10%，解鎖 🌋 地心礦坑和 🌠 星辰石</td></tr>
-        <tr><td>⬆️ 中型農田（每塊）</td><td class="num">4,000</td><td class="w">這塊田收成 ×2。要先解鎖全部 5 塊田</td></tr>
-        <tr><td>⏫ 大型農田（每塊）</td><td class="num">10,000</td><td class="w">這塊田收成 ×3（要先升到中型）</td></tr>
+        <tr><td>第 4 格場地</td><td class="num">1,000</td><td class="w">同時生產 4 份</td></tr>
+        <tr><td>第 5 格場地</td><td class="num">2,500</td><td class="w">同時生產 5 份</td></tr>
+        <tr><td>第 6 格場地</td><td class="num">5,000</td><td class="w">同時生產 6 份（上限）</td></tr>
+        <tr><td>工具 Lv2</td><td class="num">500</td><td class="w">可製作中級加工品</td></tr>
+        <tr><td>工具 Lv3</td><td class="num">1,500</td><td class="w">可製作高級加工品</td></tr>
+        <tr><td>⬆️ 中型場地（每格）</td><td class="num">4,000</td><td class="w">這一格收成 ×2。要先有 5 格場地</td></tr>
+        <tr><td>⏫ 大型場地（每格）</td><td class="num">10,000</td><td class="w">這一格收成 ×3（要先升到中型）</td></tr>
       </tbody>
     </table></div>
-    <h3>🌾 農田升級</h3>
-    <p>5 塊田都解鎖之後，商店會出現「🌾 農田升級」。每塊田可以分開升級：一般 → ⬆️ 中型（收成 ×2）→ ⏫ 大型（收成 ×3），升級是永久的。倍數以<b>收成當下</b>的等級為準，作物長到一半才升級也算數。收到稀有作物時，稀有作物的數量跟一般田一樣，多出來的份量是普通作物，例如大型田收到彩虹玉米，會得到 1 株彩虹玉米加 2 株普通玉米。升級過的田會在農場上顯示等級。</p>
+    <h3>⬆️ 場地升級</h3>
+    <p>有 5 格場地之後，商店會出現場地升級。每格可以分開升級：小型 → ⬆️ 中型（收成 ×2）→ ⏫ 大型（收成 ×3），升級是永久的，轉職也會保留。倍數以<b>收成當下</b>的等級為準，生產到一半才升級也算數。收到稀有產物時，稀有的數量跟小型一樣，多出來的份量是普通產物，例如大型農田收到彩虹玉米，會得到 1 份彩虹玉米加 2 份普通玉米。</p>
     <h3>🏆 排行榜</h3>
-    <p>每個伺服器有自己的排行榜，分成五種：<b>總資產</b>、<b>本週收入</b>（每週一重新計算，新手也有機會上榜）、<b>人氣</b>、<b>稀有收藏</b>、<b>任務</b>（完成任務的次數）。</p>
+    <p>每個伺服器有自己的排行榜，不分職業，分成五種：<b>總資產</b>、<b>本週收入</b>（每週一重新計算，新手也有機會上榜）、<b>人氣</b>、<b>稀有收藏</b>、<b>任務</b>（完成任務的次數）。</p>
+  </section>
+
+  <section id="activity">
+    <h2>活躍點數與楓之谷虛寶</h2>
+    <p class="muted small">⏳ <b>目前準備中</b>，開放時會在公告頻道通知。活躍點數只在指定的伺服器開放，跟目前的限定活動無關。</p>
+    <p>每天在小鎮簽到、幫朋友、參加有活躍點數的活動，就能累積<b>活躍點數</b>，拿來兌換管理員準備的<b>楓之谷虛寶</b>。活躍點數和風幣是分開的。</p>
+    <div class="tbl"><table>
+      <thead><tr><th>怎麼拿</th><th class="num">每次</th><th class="num">每天最多</th></tr></thead>
+      <tbody>
+        <tr><td>📅 簽到</td><td class="num">20</td><td class="num">20</td></tr>
+        <tr><td>💧 幫朋友的忙、處理突發狀況（合計）</td><td class="num">2</td><td class="num">20</td></tr>
+        <tr><td>❤️ 幫朋友按讚</td><td class="num">2</td><td class="num">10</td></tr>
+        <tr><td>🎪 參加活動</td><td class="num">5</td><td class="num">50</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li>點數在<b>每月 1 號台灣時間 00:00 歸零</b>，月底前記得換掉。</li>
+      <li>按首頁的「🎁 活躍」或輸入 <code>/活躍</code>，可以看到本月點數、今天拿了幾點、每個獎品還剩幾個，以及你的兌換紀錄。</li>
+      <li>每個獎品<b>每人每天可以換 1 次</b>。獎品每月有固定數量，<b>每月 1 號補貨</b>，先換先得。</li>
+      <li>兌換要按兩次：第一次按會變成紅色的「確定兌換？」，再按一次才會扣點數。</li>
+      <li>兌換時會記錄你<b>當下的伺服器暱稱</b>，管理員會照這個名字在遊戲裡發給你，發好後 bot 會私訊通知。<b>兌換前請先把伺服器暱稱改成你的楓之谷角色名稱！</b></li>
+    </ul>
   </section>
 
   <section id="tips">
     <h2>小撇步</h2>
     <div class="tips">
-      <div><span>🎯</span><p>第一個目標：存到 300 風幣解鎖第 3 塊田，能同時種的作物多一株。</p></div>
-      <div><span>⏱️</span><p>有空常回來就種小白菜和胡蘿蔔，每小時賺最多；要出門或睡覺就種南瓜；一整天都沒空的話，種西瓜或鳳梨。</p></div>
-      <div><span>💧</span><p>種下之後跟朋友說一聲，請他幫忙澆水，稀有作物的機會會變高。</p></div>
-      <div><span>🐛</span><p>看到蟲先除。稀有作物最怕蟲，沒除就白長了。</p></div>
-      <div><span>⛏️</span><p>種田和挖礦是分開的，兩個可以同時進行，別讓礦坑閒著。</p></div>
-      <div><span>🤝</span><p>每天幫 5 位不同的朋友澆水，簡單就多賺 25 風幣，還能交朋友。</p></div>
-      <div><span>🌾</span><p>5 塊田都解鎖後，把最常種的那塊先升級成中型。升級後同一份種子收兩倍，大約一週多就能回本。</p></div>
-      <div><span>🏭</span><p>作物來不及收、過熟了也別急著賤賣，拿去工坊加工照樣算全價。做好的加工品不會壞，等貿易商漲價再賣。</p></div>
-      <div><span>📜</span><p>賣東西前先看一下任務牆，同樣的作物交給任務能換到 1.5 倍以上的風幣。金色、彩虹作物可以先留著，等高稀有度的任務出現。</p></div>
+      <div><span>🎯</span><p>第一個目標：存到 1,000 風幣解鎖第 4 格場地，能同時生產的東西多一份。</p></div>
+      <div><span>⏱️</span><p>有空常回來就選時間短的，每小時賺最多；要出門或睡覺就選 8 小時左右的；一整天都沒空就選時間最長的。</p></div>
+      <div><span>💧</span><p>開始生產後跟朋友說一聲，請他來幫忙，稀有產物的機會會變高。</p></div>
+      <div><span>🐛</span><p>看到突發狀況先處理。稀有產物最怕這個，沒處理就白等了。</p></div>
+      <div><span>🤝</span><p>每天幫 5 位不同的朋友，簡單就多賺 25 風幣，還能交朋友。</p></div>
+      <div><span>⬆️</span><p>有 5 格場地後，把最常用的那格先升級成中型，同一份成本收兩倍。</p></div>
+      <div><span>🏭</span><p>過熟了也別急著賤賣，拿去工坊加工照樣算全價。做好的加工品不會壞，等貿易商漲價再賣。</p></div>
+      <div><span>📜</span><p>賣東西前先看一下任務牆，交給任務至少能換到 1.3 倍的風幣。金色、彩虹產物可以先留著，等高稀有度的任務出現。</p></div>
+      <div><span>🎆</span><p>有人施放流星雨時，趕快把空的場地都用上；豐收祭期間則記得回來收成。</p></div>
     </div>
   </section>
 
   <section id="faq">
     <h2>常見問題</h2>
     <div>
-      <details><summary>可以把錢轉給朋友嗎？</summary><p>不行。風幣只能自己賺、自己花。想幫朋友的話，去他的農場澆水和除蟲吧。</p></details>
-      <details><summary>換到別的伺服器，進度會跟著我嗎？</summary><p>不會。每個伺服器都有一個獨立的小鎮，風幣、田地和排行榜都分開計算。</p></details>
+      <details><summary>可以把錢轉給朋友嗎？</summary><p>不行。風幣只能自己賺、自己花。想幫朋友的話，去他的小鎮幫忙吧。</p></details>
+      <details><summary>礦坑去哪裡了？</summary><p>共用礦坑已經移除，挖礦變成「⛏️ 礦工」的專屬工作。更新時身上的礦石和進行中的行程都照原價換成風幣，直接放進錢包。以前做的寶石首飾還是可以賣給貿易商。</p></details>
+      <details><summary>轉職後，原本的東西會不見嗎？</summary><p>不會。場地、工具、工坊、背包、成就都會保留，只是別的職業的產物不能拿來加工或交任務。</p></details>
+      <details><summary>換到別的伺服器，進度會跟著我嗎？</summary><p>不會。每個伺服器都有一個獨立的小鎮，風幣、場地和排行榜都分開計算。</p></details>
       <details><summary>忘記簽到會怎樣？</summary><p>不會怎樣。簽到算的是累計天數，不會因為中斷而歸零。</p></details>
-      <details><summary>別人可以收走我的菜嗎？</summary><p>不行。訪客只能澆水、除蟲和按讚。</p></details>
+      <details><summary>別人可以收走我的產物嗎？</summary><p>不行。訪客只能幫忙和按讚。</p></details>
       <details><summary>任務牆的公告會發在哪裡？</summary><p>伺服器管理員可以用 <code>/設定公告 頻道:#頻道</code> 指定公告頻道。沒設定的話，傳說和神話任務出現時不會另外通知。</p></details>
       <details><summary>我跟別人同時按交付，誰拿到？</summary><p>先送到機器人的那一個。另一個人會看到「手慢了」，他的物品不會被扣掉。</p></details>
       <details><summary>為什麼收不到通知私訊？</summary><p>先確認首頁的通知按鈕是「🔔」。再到伺服器的「隱私設定」打開「允許來自伺服器成員的私訊」。私訊送不出去時通知會自動關閉，打開私訊後要再按一次通知按鈕。</p></details>
       <details><summary>為什麼貿易商不讓我把加工品全賣掉？</summary><p>任務牆上有任務正在要這種加工品，「全賣」會先保留任務需要的數量。任務被完成或過期後就能全部賣掉；真的想賣的話，也可以用「賣 1 個」一個一個賣。</p></details>
       <details><summary>行情是每個人都不一樣嗎？</summary><p>不是。同一個伺服器、同一天，大家看到的行情都一樣，可以一起討論今天什麼好賣。不同伺服器的行情不一樣。</p></details>
       <details><summary>兌換了虛寶，什麼時候會拿到？</summary><p>管理員會照你兌換時的伺服器暱稱，在遊戲裡手動發放，發好後 bot 會私訊通知你（要開啟伺服器私訊才收得到）。在「🎁 活躍」畫面的兌換紀錄也能看到是「等待發放」還是「已發放」。</p></details>
-      <details><summary>為什麼我的伺服器沒有活躍和活動按鈕？</summary><p>活躍點數和期間活動只在指定的伺服器開放，其他伺服器的小鎮照常可以玩，只是沒有這兩個按鈕。</p></details>
-      <details><summary>按鈕按了沒反應怎麼辦？</summary><p>可能是訊息太舊了。重新輸入 <code>/小鎮</code> 打開一則新的農場畫面就好。</p></details>
-      <details><summary>按到別人農場的「農田」按鈕會怎樣？</summary><p>什麼都不會發生，只有你看得到一則提醒。每個人只能操作自己的農場。</p></details>
+      <details><summary>為什麼我的伺服器沒有活躍和活動按鈕？</summary><p>活躍點數和限定活動只在指定的伺服器開放，其他伺服器的小鎮照常可以玩，只是沒有這兩個按鈕。</p></details>
+      <details><summary>按鈕按了沒反應怎麼辦？</summary><p>可能是訊息太舊了。重新輸入 <code>/小鎮</code> 打開一則新的小鎮畫面就好。</p></details>
+      <details><summary>按到別人小鎮的按鈕會怎樣？</summary><p>什麼都不會發生，只有你看得到一則提醒。除了幫忙和按讚，每個人只能操作自己的小鎮。</p></details>
     </div>
   </section>
 

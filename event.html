@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>限定活動：財神到｜小鎮玩法指南</title>
+<meta name="description" content="生產紅包、開出風點，前三名獲得 2027 新春限定稱號！2026/12/28～2027/2/10">
+<meta property="og:title" content="🧧 限定活動：財神到">
+<meta property="og:description" content="生產紅包、開出風點，前三名獲得 2027 新春限定稱號！2026/12/28～2027/2/10">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<!-- 限定活動介紹頁：每一期新活動都改寫這一頁，網址不變（遊戲內的開始公告會連到這裡） -->
+<style>
+/* Layout: friendly single column guide; hero, quick-start steps, then topic sections and FAQ */
+:root {
+  --bg: #f3f6ec;
+  --surface: #ffffff;
+  --sunken: #e6ecdc;
+  --fg: #1f281c;
+  --muted: #5d6857;
+  --line: #d4dbcb;
+  --accent: #3b7a37;
+  --accent-soft: #dcebd5;
+  --ore: #4f6189;
+  --ore-soft: #dfe4f0;
+  --gold: #a87b0c;
+  --gold-soft: #f5ead0;
+  --warn: #b0502c;
+  --warn-soft: #f6e0d6;
+  --font-display: "LXGW WenKai TC", "Noto Serif TC", serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131911; --surface: #1b2318; --sunken: #232c20; --fg: #e2e9da; --muted: #9ca793;
+    --line: #333f2e; --accent: #84c376; --accent-soft: #263a22; --ore: #a0b3dd; --ore-soft: #232b3d;
+    --gold: #e3bb52; --gold-soft: #3a3019; --warn: #e48a66; --warn-soft: #3d241b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131911; --surface: #1b2318; --sunken: #232c20; --fg: #e2e9da; --muted: #9ca793;
+  --line: #333f2e; --accent: #84c376; --accent-soft: #263a22; --ore: #a0b3dd; --ore-soft: #232b3d;
+  --gold: #e3bb52; --gold-soft: #3a3019; --warn: #e48a66; --warn-soft: #3d241b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.8;
+}
+img { max-width: 100%; }
+.wrap {
+  max-width: 860px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 72px;
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.3; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 40em; }
+ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 40em; }
+code { font-family: var(--font-mono); font-size: .9em; background: var(--accent-soft); color: var(--accent); padding: 1px 7px; border-radius: 5px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+/* hero */
+.hero { padding-block: 64px 36px; display: grid; gap: 18px; }
+.field { font-size: 30px; letter-spacing: .3em; line-height: 1; user-select: none; }
+.hero h1 { font-size: clamp(44px, 9vw, 76px); }
+.hero h1 span { color: var(--accent); }
+.hero .lede { font-size: 19px; color: var(--muted); max-width: 30em; }
+
+/* quick start */
+.start { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.start div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
+.start .n { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+.start b { font-size: 16.5px; }
+.start span:last-child { color: var(--muted); font-size: 14.5px; line-height: 1.65; }
+
+nav.toc {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  margin-top: 40px; padding-block: 10px; overflow-x: auto; white-space: nowrap;
+}
+nav.toc a { color: var(--muted); text-decoration: none; font-size: 14.5px; padding: 4px 10px; border-radius: 6px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--fg); background: var(--sunken); outline: none; }
+
+section { margin-top: 52px; display: grid; gap: 14px; scroll-margin-top: 64px; min-width: 0; }
+section > h2 { font-size: clamp(26px, 4.4vw, 34px); display: flex; gap: 12px; align-items: baseline; }
+section h3 { font-size: 19px; margin-top: 6px; }
+
+.day { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.day div { padding: 14px 16px; display: grid; gap: 2px; border-right: 1px solid var(--line); align-content: start; }
+.day div:last-child { border-right: 0; }
+.day .t { font-size: 13px; color: var(--accent); font-weight: 700; letter-spacing: .06em; }
+.day span:last-child { font-size: 14.5px; color: var(--muted); line-height: 1.6; }
+@media (max-width: 760px) { .day div { border-right: 0; border-bottom: 1px solid var(--line); } .day div:last-child { border-bottom: 0; } }
+
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.w { white-space: normal; min-width: 13em; }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 500; color: var(--muted); font-size: 13px; background: var(--sunken); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.best td { background: var(--accent-soft); }
+
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.stages div { padding: 12px 14px; display: grid; gap: 2px; font-size: 14.5px; }
+.stages b { font-size: 15.5px; }
+.stages .s0 { background: var(--sunken); }
+.stages .s1 { background: var(--accent-soft); }
+.stages .s2 { background: var(--gold-soft); }
+.stages .s3 { background: var(--warn-soft); }
+@media (max-width: 600px) { .stages { grid-template-columns: 1fr 1fr; } }
+
+.rare { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.rare div { border-radius: 12px; padding: 14px 16px; display: grid; gap: 2px; border: 1px solid var(--line); background: var(--surface); }
+.rare .big { font-size: 26px; line-height: 1.2; }
+.rare b { font-size: 16.5px; }
+.rare .pct { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.rare .gold { background: var(--gold-soft); border-color: transparent; }
+.rare .rainbow { background: linear-gradient(135deg, var(--warn-soft), var(--gold-soft) 35%, var(--accent-soft) 65%, var(--ore-soft)); border-color: transparent; }
+
+.note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; max-width: 44em; }
+.note.warn { border-color: var(--warn); background: var(--warn-soft); }
+
+.help { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.help div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
+.help .ic { font-size: 26px; line-height: 1; }
+.help b { font-size: 17px; }
+.help span { font-size: 14.5px; line-height: 1.65; }
+.help .lim { color: var(--muted); font-size: 13.5px; }
+
+.tips { display: grid; gap: 10px; counter-reset: none; }
+.tips div { display: grid; grid-template-columns: 2em 1fr; gap: 10px; align-items: baseline; }
+.tips div > span:first-child { font-size: 20px; }
+
+details { border-bottom: 1px solid var(--line); padding-block: 12px; max-width: 44em; }
+details:first-of-type { border-top: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 500; font-size: 16px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--accent); font-family: var(--font-mono); }
+details[open] summary::after { content: "−"; }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+details p { margin-top: 8px; color: var(--muted); }
+
+footer a { color: var(--accent); }
+footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* 四張卡片：寬螢幕一排 4 張，窄螢幕一排 2 張 */
+.start, .four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 760px) { .start, .four { grid-template-columns: 1fr 1fr; } }
+</style>
+<style>
+/* 這一期的配色：新春紅 */
+:root { --accent: #b3261e; --accent-soft: #f9e0da; --bg: #fbf4ec; --sunken: #f3e6d8; --line: #e6d5c4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #ff8a75; --accent-soft: #47201b; --bg: #1a1110; --surface: #251917; --sunken: #30201d; --line: #493430; } }
+.back { color: var(--accent); text-decoration: none; font-size: 15px; }
+.back:hover, .back:focus-visible { text-decoration: underline; }
+.when { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-self: start; background: var(--accent); color: #fff; border-radius: 12px; padding: 10px 18px; font-size: 18px; font-weight: 700; }
+.when small { font-size: 13.5px; font-weight: 400; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .when { color: #1a1110; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <a class="back" href="index.html">← 回到玩法指南</a>
+    <div class="field" aria-hidden="true">🧧🌳🐠🐑🪨</div>
+    <h1>財神到</h1>
+    <p class="lede">在特別場地生產紅包，打開拿風點。比誰開得多，也比誰手氣好！</p>
+    <div class="when">2026/12/28～2027/2/10<small>台灣時間，頭尾兩天都算</small></div>
+  </header>
+
+  <div class="start">
+    <div><span class="n">1</span><b>打開活動</b><span>輸入 <code>/小鎮</code>，按首頁第三排的「🧧 限定活動－財神到」。</span></div>
+    <div><span class="n">2</span><b>生產紅包</b><span>每次 1,000 風幣，一開始要等 24 小時。</span></div>
+    <div><span class="n">3</span><b>收紅包、打開</b><span>可以在活動頁或「🎒 背包」打開，得到風點。</span></div>
+    <div><span class="n">4</span><b>衝排行</b><span>風點沒有上限，前三名拿限定稱號。</span></div>
+  </div>
+
+  <section>
+    <h2>特別場地</h2>
+    <p>每個人都有 1 格特別場地，不佔你原本的格子。長什麼樣子看你的職業，效果都一樣：</p>
+    <div class="help four">
+      <div><span class="ic">🌳</span><b>紅包樹</b><span>🌾 農夫</span></div>
+      <div><span class="ic">🐠</span><b>紅包魚</b><span>🎣 漁夫</span></div>
+      <div><span class="ic">🐑</span><b>紅包羊</b><span>🐮 牧場主</span></div>
+      <div><span class="ic">🪨</span><b>紅包礦</b><span>⛏️ 礦工</span></div>
+    </div>
+    <p>花風幣升級，生產就會變快。五級全部升滿一共 200,000 風幣。</p>
+    <div class="tbl"><table>
+      <thead><tr><th>等級</th><th class="num">升級費用</th><th class="num">每次生產</th><th class="num">豐收祭多得 1 個</th></tr></thead>
+      <tbody>
+        <tr><td>Lv1</td><td class="num">免費</td><td class="num">24 小時</td><td class="num">5%</td></tr>
+        <tr><td>Lv2</td><td class="num">10,000</td><td class="num">18 小時</td><td class="num">5%</td></tr>
+        <tr><td>Lv3</td><td class="num">30,000</td><td class="num">12 小時</td><td class="num">10%</td></tr>
+        <tr><td>Lv4</td><td class="num">60,000</td><td class="num">8 小時</td><td class="num">10%</td></tr>
+        <tr><td>Lv5</td><td class="num">100,000</td><td class="num">6 小時</td><td class="num">20%</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li>升級從<b>下一次生產</b>開始生效，正在生產的這次時間不變。</li>
+      <li>做好的紅包<b>不會過期</b>，也不會有蟲，但收走之後才能再生產下一個。</li>
+      <li>升級進度只屬於這次活動，活動結束就重置。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>打開紅包</h2>
+    <p>每個紅包開出的風點如下，平均約 36 點。</p>
+    <div class="tbl"><table>
+      <thead><tr><th>風點</th><th class="num">機率</th></tr></thead>
+      <tbody>
+        <tr><td><b>6</b></td><td class="num">40%</td></tr>
+        <tr><td><b>18</b></td><td class="num">30%</td></tr>
+        <tr><td><b>66</b></td><td class="num">18%</td></tr>
+        <tr><td><b>88</b></td><td class="num">9%</td></tr>
+        <tr><td><b>168</b> 📢</td><td class="num">2.5%</td></tr>
+        <tr><td><b>888</b> 📢</td><td class="num">0.5%</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted small">📢 開到 168 以上（還沒乘倍率的點數）會在公告頻道恭喜你。</p>
+    <h3>✨ 特別的紅包</h3>
+    <div class="rare">
+      <div class="gold"><span class="big">✨</span><b>金色紅包</b><span class="pct">7%</span><span class="small">風點 3 倍</span></div>
+      <div><span class="big">🌟</span><b>巨大</b><span class="pct">2.5%</span><span class="small">一次得到 2 個紅包</span></div>
+      <div class="rainbow"><span class="big">🌈</span><b>彩虹紅包</b><span class="pct">0.5%</span><span class="small">風點 8 倍</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>搭配全服慶典</h2>
+    <p><a class="back" href="index.html#festival">全服慶典</a>的效果在特別場地也有用：</p>
+    <ul>
+      <li><b>🌠 暄星流星雨</b>：期間開始生產的紅包，金色、巨大、彩虹的機率都變 2 倍。</li>
+      <li><b>🍁 楓風豐收祭</b>：期間收紅包，有機會多得 1 個，場地等級越高機會越大。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>排名與稱號</h2>
+    <p>活動結束時，依<b>風點總數</b>排名；同分時先達到的人在前面。</p>
+    <div class="help">
+      <div><span class="ic">🥇</span><b>財神駕到！！！</b><span>第 1 名</span><span class="lim">2027新春限定</span></div>
+      <div><span class="ic">🥈</span><b>招財進寶！！</b><span>第 2 名</span><span class="lim">2027新春限定</span></div>
+      <div><span class="ic">🥉</span><b>恭喜發財！</b><span>第 3 名</span><span class="lim">2027新春限定</span></div>
+    </div>
+    <ul>
+      <li>活動頁會顯示前 5 名和你自己的名次。</li>
+      <li>結束時，<b>已經做好和還沒打開的紅包會自動打開</b>，一起算進排名，再公告前三名。</li>
+      <li>稱號直接發給你，到「🏅 成就」就能裝備，活動結束後也會保留。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>常見問題</h2>
+    <div>
+      <details><summary>為什麼我找不到活動按鈕？</summary><p>限定活動只在指定的伺服器舉辦，而且要在活動期間內。如果大家都有而你沒有，重新輸入 <code>/小鎮</code> 打開新的畫面就好。</p></details>
+      <details><summary>風點可以換獎品嗎？</summary><p>不行，風點只用來排名，跟活躍點數也沒有關係。</p></details>
+      <details><summary>紅包可以賣掉或送人嗎？</summary><p>不行，只能自己打開。</p></details>
+      <details><summary>快結束時還能生產嗎？</summary><p>只要來得及在活動結束前做好就可以。來不及的話按鈕會停用，不會扣你的風幣。</p></details>
+      <details><summary>活動中轉職會怎樣？</summary><p>只有特別場地的外觀會變，等級、紅包和風點都保留。</p></details>
+    </div>
+  </section>
+
+  <footer>小鎮 · WithYuTogether。數值可能會隨更新調整，以遊戲內顯示為準。 · <a href="index.html">玩法指南</a> · <a href="updates.html">更新日誌</a></footer>
+</div>
+</body>
+</html>
