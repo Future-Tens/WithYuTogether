@@ -57,6 +57,10 @@ SCHEMA = [
         guild_id TEXT, user_id TEXT, slot INTEGER, recipe_id TEXT, quality TEXT,
         started_at INTEGER, ready_at INTEGER, notified INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (guild_id, user_id, slot))""",
+    # 兌換碼：每個兌換碼每人只能領一次（不分伺服器），guild_id 是領到哪裡
+    """CREATE TABLE IF NOT EXISTS town_code_redemptions (
+        code_id TEXT, user_id TEXT, guild_id TEXT, gold INTEGER, created_at INTEGER,
+        PRIMARY KEY (code_id, user_id))""",
     # 全服慶典：每種一列，再施放就延後 ends_at
     """CREATE TABLE IF NOT EXISTS town_festivals (
         guild_id TEXT, festival TEXT, ends_at INTEGER NOT NULL,
@@ -292,7 +296,7 @@ class TownDB:
             "rare": ("SELECT user_id, name, job, rare_found AS v FROM town_players WHERE guild_id=? AND rare_found > 0 ORDER BY v DESC LIMIT ?", (g, limit)),
             "weekly": ("""SELECT l.user_id, p.name, p.job, SUM(l.delta) AS v FROM town_ledger l
                           JOIN town_players p ON p.guild_id = l.guild_id AND p.user_id = l.user_id
-                          WHERE l.guild_id=? AND l.delta > 0 AND l.reason != 'ore_comp' AND l.created_at >= ?
+                          WHERE l.guild_id=? AND l.delta > 0 AND l.reason NOT IN ('ore_comp', 'code') AND l.created_at >= ?
                           GROUP BY l.user_id ORDER BY v DESC LIMIT ?""", (g, svc.week_start(now), limit)),
             "quests": ("""SELECT q.completed_by AS user_id, p.name, p.job, COUNT(*) AS v FROM town_quests q
                           JOIN town_players p ON p.guild_id = q.guild_id AND p.user_id = q.completed_by
@@ -302,6 +306,37 @@ class TownDB:
         sql, args = queries[kind]
         with self.read() as conn:
             return [dict(r) for r in conn.execute(sql, args).fetchall()]
+
+    # ---------- 兌換碼 ----------
+
+    def player_guilds(self, user_id):
+        """這個人有小鎮的所有伺服器 id（int），最早開始玩的在前。"""
+        with self.read() as conn:
+            return [int(r["guild_id"]) for r in conn.execute(
+                "SELECT guild_id FROM town_players WHERE user_id=? ORDER BY created_at, guild_id", (str(user_id),))]
+
+    def _check_code(self, conn, u, code_id, now):
+        code = self.content.codes.get(code_id)
+        if code is None or svc.code_expired(code, now):
+            raise TownError("這個兌換碼已經過期了。")
+        if conn.execute("SELECT 1 FROM town_code_redemptions WHERE code_id=? AND user_id=?", (code_id, u)).fetchone():
+            raise TownError("已經使用的兌換碼")
+        return code
+
+    def check_code(self, user_id, code_id, now):
+        with self.read() as conn:
+            return self._check_code(conn, str(user_id), code_id, now)
+
+    def redeem_code(self, guild_id, user_id, code_id, now):
+        """領取兌換碼的風幣；檢查和發放在同一個交易裡，連點也只會領到一次。回傳兌換碼設定。"""
+        g, u = self._ids(guild_id, user_id)
+        with self.tx() as conn:
+            code = self._check_code(conn, u, code_id, now)
+            self._player(conn, g, u)
+            conn.execute("INSERT INTO town_code_redemptions (code_id, user_id, guild_id, gold, created_at) VALUES (?,?,?,?,?)",
+                         (code_id, u, g, code["gold"], now))
+            self._add_gold(conn, g, u, code["gold"], "code", now)
+        return code
 
     # ---------- 簽到 ----------
 

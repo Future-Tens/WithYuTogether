@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import random
+import unicodedata
 from datetime import datetime, timedelta, timezone
 
 # 台灣沒有日光節約時間，用固定 UTC+8 即可（不需要 tzdata）
@@ -39,6 +40,7 @@ class Content:
         self.activity = load("activity.json")
         self.events = load("events.json")
         self.festivals = load("festivals.json")
+        self.codes = load("codes.json")
         self.jobs = load("jobs.json")["jobs"]
         self.job_change = load("jobs.json")["change"]
         self.crop_job = {c: j for j, info in self.jobs.items() for c in info["products"]}
@@ -65,6 +67,26 @@ class Content:
                 for inp in recipes[rid]["inputs"]:
                     kind, cid = inp.split(":")
                     need(kind == "crop" and self.crop_job.get(cid) == job, f"配方 {rid} 用了別的職業的材料 {inp}")
+
+
+# ==========================================
+# 🎁 兌換碼
+# ==========================================
+
+def _code_key(text):
+    """比對用：不分大小寫與全形半形，忽略空白和前後的引號。"""
+    return "".join(unicodedata.normalize("NFKC", text).split()).strip("\"'`“”「」").casefold()
+
+
+def find_code(content, text):
+    """玩家輸入的文字對應的兌換碼 id，沒有就回傳 None。"""
+    key = _code_key(text)
+    return next((cid for cid, c in content.codes.items() if _code_key(c["code"]) == key), None)
+
+
+def code_expired(code, now):
+    """last_day 當天（台灣時間）結束前都能領；沒寫就沒有期限。"""
+    return bool(code.get("last_day")) and day_key(now) > code["last_day"]
 
 
 # ==========================================
