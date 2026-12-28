@@ -995,6 +995,14 @@ class TownDB:
             return None
         return int(row["home_channel"]), int(row["home_message"])
 
+    def home_message(self, guild_id, user_id):
+        """最新一則小鎮訊息的 (channel_id, message_id)；沒有就回傳 None。"""
+        g, u = self._ids(guild_id, user_id)
+        with self.read() as conn:
+            row = conn.execute("SELECT home_channel, home_message FROM town_players WHERE guild_id=? AND user_id=?",
+                               (g, u)).fetchone()
+        return (row["home_channel"], row["home_message"]) if row and row["home_channel"] and row["home_message"] else None
+
     def pop_notify_failed(self, guild_id, user_id):
         """回傳是否有私訊失敗的提醒，並清掉（只提醒一次）。"""
         g, u = self._ids(guild_id, user_id)

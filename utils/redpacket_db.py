@@ -12,8 +12,13 @@ SCHEMA = [
         guild_id TEXT, event_id TEXT, user_id TEXT,
         level INTEGER NOT NULL DEFAULT 1, ready_at INTEGER, mutation TEXT,
         points INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, scored_at INTEGER,
+        notify INTEGER NOT NULL DEFAULT 1, notified INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (guild_id, event_id, user_id))""",
 ]
+
+
+# 紅包做好的私訊通知（跟一般場地的 town_players.notify 分開）；FAILED = 私訊失敗被自動關閉
+NOTIFY_OFF, NOTIFY_ON, NOTIFY_FAILED = 0, 1, -1
 
 
 class RedpacketDB:
@@ -23,6 +28,11 @@ class RedpacketDB:
         with town.tx() as conn:
             for stmt in SCHEMA:
                 conn.execute(stmt)
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(event_redpacket)")}
+            if "notify" not in cols:
+                conn.execute("ALTER TABLE event_redpacket ADD COLUMN notify INTEGER NOT NULL DEFAULT 1")
+            if "notified" not in cols:
+                conn.execute("ALTER TABLE event_redpacket ADD COLUMN notified INTEGER NOT NULL DEFAULT 0")
 
     # ---------- 內部工具 ----------
 
@@ -94,7 +104,7 @@ class RedpacketDB:
                 raise TownError("活動結束前來不及做好了，這次沒有扣風幣。")
             self.town._spend(conn, g, u, cost, "event_plant", now)
             mut = svc.roll_mutation(self.content, rng, svc.mutation_mult(self.content, self.town._festivals(conn, g, now)))
-            conn.execute("UPDATE event_redpacket SET ready_at=?, mutation=? WHERE guild_id=? AND event_id=? AND user_id=?",
+            conn.execute("UPDATE event_redpacket SET ready_at=?, mutation=?, notified=0 WHERE guild_id=? AND event_id=? AND user_id=?",
                          (ready, mut, g, event["id"], u))
         return {"ready_at": ready, "cost": cost}
 
@@ -132,7 +142,34 @@ class RedpacketDB:
         gained = sum(r["points"] for r in rolls)
         return {"rolls": rolls, "gained": gained, "points": row["points"] + gained}
 
+    def toggle_notify(self, guild_id, user_id, event):
+        """切換紅包做好的私訊通知，回傳切換後是不是開著。"""
+        g, u = str(guild_id), str(user_id)
+        with self.town.tx() as conn:
+            new = NOTIFY_OFF if self._row(conn, g, event["id"], u)["notify"] == NOTIFY_ON else NOTIFY_ON
+            conn.execute("UPDATE event_redpacket SET notify=? WHERE guild_id=? AND event_id=? AND user_id=?",
+                         (new, g, event["id"], u))
+        return new == NOTIFY_ON
+
     # ---------- 排程 ----------
+
+    def pending_notifications(self, guild_id, event, now):
+        """紅包剛做好、該私訊的 user_id，並標記為已通知。關掉通知的人也會標記，之後再打開時不會補發。"""
+        g = str(guild_id)
+        with self.town.tx() as conn:
+            rows = conn.execute("""SELECT user_id, notify FROM event_redpacket
+                                   WHERE guild_id=? AND event_id=? AND notified=0 AND ready_at<=?""",
+                                (g, event["id"], now)).fetchall()
+            if rows:
+                conn.execute("UPDATE event_redpacket SET notified=1 WHERE guild_id=? AND event_id=? AND notified=0 AND ready_at<=?",
+                             (g, event["id"], now))
+        return [r["user_id"] for r in rows if r["notify"] == NOTIFY_ON]
+
+    def notify_failed(self, guild_id, user_id, event):
+        """私訊失敗：關掉紅包通知，活動頁面會顯示提醒。"""
+        with self.town.tx() as conn:
+            conn.execute("UPDATE event_redpacket SET notify=? WHERE guild_id=? AND event_id=? AND user_id=?",
+                         (NOTIFY_FAILED, str(guild_id), event["id"], str(user_id)))
 
     def settle(self, conn, g, event, now, rng=random):
         """活動結束（在呼叫端的交易裡）：收下已經做好的、開完所有剩下的紅包，再發前三名稱號。回傳前三名。"""

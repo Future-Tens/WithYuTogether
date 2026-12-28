@@ -12,6 +12,7 @@ from utils import event_service as ev_svc
 from utils import town_service as svc
 from utils.activity_db import ActivityDB
 from utils.announce import send_announcement
+from utils.redpacket_db import NOTIFY_FAILED, NOTIFY_ON
 from utils.town_db import TownDB
 from utils.town_service import Content, TownError
 
@@ -204,6 +205,28 @@ class TownCog(commands.Cog):
                 self.db.disable_notify(ev["guild_id"], ev["user_id"])
             except discord.HTTPException:
                 traceback.print_exc()
+        await self._notify_packets(now)
+
+    async def _notify_packets(self, now):
+        """限定活動的紅包做好就私訊。預設開啟，跟一般場地的通知分開，在活動頁面開關。"""
+        ev = ev_svc.current_event(self.content, now)
+        if ev is None or ev["type"] != "redpacket":
+            return
+        rp = self.act.redpacket
+        for gid in self.activity_guilds:
+            guild = self.bot.get_guild(gid)
+            if guild is None:
+                continue
+            for uid in rp.pending_notifications(gid, ev, now):
+                try:
+                    user = self.bot.get_user(int(uid)) or await self.bot.fetch_user(int(uid))
+                    await user.send(f"{ev['emoji']} 你在 **{guild.name}** 的紅包做好了，快去收起來再做下一個！\n"
+                                    + self._home_link(gid, uid, f"{ev['emoji']} {self._event_title(ev)}") + "\n"
+                                    "-# 不想收到紅包通知可以在活動頁面按「🔔 紅包通知」關閉")
+                except discord.Forbidden:
+                    rp.notify_failed(gid, uid, ev)
+                except discord.HTTPException:
+                    traceback.print_exc()
 
     @notify_loop.before_loop
     async def _before_notify_loop(self):
@@ -212,6 +235,14 @@ class TownCog(commands.Cog):
     @notify_loop.error
     async def _notify_loop_error(self, error):
         traceback.print_exception(error)
+
+    def _home_link(self, guild_id, user_id, button=None):
+        """私訊最後的連結：直接跳到玩家最新的小鎮訊息；沒有紀錄就只連到伺服器。button = 要按的按鈕。"""
+        home, press = self.db.home_message(guild_id, user_id), f"，按「{button}」" if button else ""
+        if home is None:
+            return f"到伺服器輸入 `/小鎮`{press}～ https://discord.com/channels/{guild_id}"
+        return (f"點連結回到你的小鎮{press}～ https://discord.com/channels/{guild_id}/{home[0]}/{home[1]}\n"
+                "-# 找不到訊息的話，重新輸入 `/小鎮` 就好")
 
     def _notify_text(self, guild, ev):
         w = svc.words(self.content, ev["job"])
@@ -229,7 +260,7 @@ class TownCog(commands.Cog):
             recipes = self.content.workshop["recipes"]
             names = "、".join(f"{recipes[c['recipe_id']]['emoji']}{recipes[c['recipe_id']]['name']}" for c in ev["crafts"])
             lines.append(f"🏭 工坊做好了：{names}，可以領取")
-        lines.append(f"到伺服器輸入 `/小鎮` 看看吧～ https://discord.com/channels/{guild.id}")
+        lines.append(self._home_link(ev["guild_id"], ev["user_id"]))
         lines.append("-# 不想收到通知可以在小鎮首頁按「🔔 通知」切換或關閉")
         return "\n".join(lines)
 
@@ -671,7 +702,7 @@ class TownCog(commands.Cog):
                 name = db.snapshot(g, owner)["player"]["name"]
                 announces.append(f"🎉 **{name}** 完成了{rar['emoji']} **{rar['name']}任務**，獲得 {r['reward']:,} 風幣！")
             return "quest", None, text, announces
-        if action in ("event", "rpstart", "rpharvest", "rpup", "rpopen"):
+        if action in ("event", "rpstart", "rpharvest", "rpup", "rpnotify", "rpopen"):
             return self._redpacket_action(action, g, owner, arg, now)
         if action in ("evdonate", "activity", "actpick", "actredeem"):
             return self._activity_action(action, g, owner, arg, now, name)
@@ -705,6 +736,10 @@ class TownCog(commands.Cog):
             got = rp.harvest(g, owner, ev, now)
             return "event", None, "🧺 收到 " + "、".join(
                 f"🧧{svc.item_info(self.content, i)['name']} ×{n}" for i, n in got.items()) + "，打開看看手氣吧！", []
+        if action == "rpnotify":
+            on = rp.toggle_notify(g, owner, ev)
+            return "event", None, ("🔔 已開啟紅包通知，做好時會私訊你。\n-# 記得開啟這個伺服器的私訊，否則收不到通知。" if on
+                                   else "🔕 已關閉紅包通知。一般場地的通知不受影響。"), []
         if action == "rpup":
             lv = rp.upgrade(g, owner, ev, now)
             return "event", None, (f"⬆️ 特別場地升到 Lv{lv['level']}！之後每次生產 {fmt_duration(lv['hours'] * svc.HOUR)}。"), []
@@ -1025,6 +1060,8 @@ class TownCog(commands.Cog):
         if nxt:
             line += (f"\n下一級：每次 {fmt_duration(nxt['hours'] * svc.HOUR)}"
                      f"（{nxt['price']:,} 風幣）")
+        if st["notify"] == NOTIFY_FAILED:
+            line += "\n⚠️ 私訊失敗，紅包通知已關閉。請開啟伺服器私訊後再按「🔕 紅包通知」打開。"
         e.add_field(name=f"{look['emoji']} 特別場地 · {look['name']}", value=line, inline=False)
         packets = "、".join(f"{svc.item_info(self.content, i)['name']} ×{n}" for i, n in st["packets"].items()) or "沒有"
         e.add_field(name="🙋 你的成績", inline=False,
@@ -1048,7 +1085,11 @@ class TownCog(commands.Cog):
             items.append(self._btn("rpup", owner, label=f"升到 Lv{nxt['level']}（{nxt['price']:,} 風幣）", emoji="⬆️",
                                    disabled=p["gold"] < nxt["price"], row=0))
         items += self._open_packet_buttons(owner, held, "", 1)
-        items += [self._btn("event", owner, label="重新整理", emoji="🔄", row=2), self._back(owner, row=2)]
+        notify_on = st["notify"] == NOTIFY_ON
+        items += [self._btn("event", owner, label="重新整理", emoji="🔄", row=2),
+                  self._btn("rpnotify", owner, label=f"紅包通知：{'開' if notify_on else '關'}",
+                            emoji="🔔" if notify_on else "🔕", row=2),
+                  self._back(owner, row=2)]
         return e, items
 
     def _open_packet_buttons(self, owner, held, suffix, row):
