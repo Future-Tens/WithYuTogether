@@ -543,6 +543,15 @@ class TownCog(commands.Cog):
                 text += "\n-# 記得開啟這個伺服器的私訊，否則收不到通知。"
             return "home", None, text, []
 
+        if action == "notifyset":  # 新玩家第一次開小鎮的詢問；回首頁時會自動接到選職業
+            mode = db.answer_notify(g, owner, arg)
+            text = {"off": "🔕 先不開通知。",
+                    "each": "🔔 通知：**每格**。",
+                    "all": "🔔 通知：**全部**。"}[mode] + "之後可以在小鎮首頁按「通知」切換。"
+            if mode != "off":
+                text += "\n-# 記得開啟這個伺服器的私訊，否則收不到通知。"
+            return "home", None, text, []
+
         if action == "plantpick":
             return "plant", arg, None, []
         if action == "plant" and arg == "all":
@@ -783,14 +792,15 @@ class TownCog(commands.Cog):
     def render(self, page, g, owner, now, arg=None, notice=None):
         snap = self.db.snapshot(g, owner)
         if page == "home" and svc.is_newcomer(snap["player"], snap["plots"]):
-            page, arg = "hall", None  # 新玩家先選職業
+            # 新玩家先回答要不要開通知，再選職業，選完才進首頁
+            page, arg = ("hall" if snap["player"]["notify_asked"] else "notifyask"), None
         renderer = {
             "home": self._render_home, "farm": self._render_farm, "plant": self._render_plant,
             "hall": self._render_hall, "jobpick": self._render_jobpick, "shop": self._render_shop, "rank": self._render_rank,
             "quest": self._render_quest, "ach": self._render_ach, "visit": self._render_visit,
             "workshop": self._render_workshop, "trader": self._render_trader,
             "event": self._render_event, "activity": self._render_activity,
-            "bag": self._render_bag, "fest": self._render_festival,
+            "bag": self._render_bag, "fest": self._render_festival, "notifyask": self._render_notifyask,
         }[page]
         embed, items = renderer(snap, g, owner, now, arg)
         if notice:
@@ -1207,6 +1217,19 @@ class TownCog(commands.Cog):
         return e, [
             TownSelect("plant", owner, arg, options=options, placeholder=f"選擇要{w['plant']}的{w['product']}", row=0),
             self._btn("farm", owner, label=f"返回{w['plot']}", emoji="⬅️", row=1),
+        ]
+
+    def _render_notifyask(self, snap, g, owner, now, arg):
+        """新玩家第一次開小鎮：先問要不要開私訊通知（還沒選職業，所以用不分職業的說法）。"""
+        e = discord.Embed(title="🔔 要開啟私訊通知嗎？", color=GREEN)
+        e.description = "場地可以收成、快要過期，或工坊做好時，bot 會私訊提醒你。之後隨時可以在小鎮首頁更改。"
+        e.add_field(name="🔔 每格都通知", value="每一格可以收成時都私訊", inline=False)
+        e.add_field(name="🔔 全部好了再通知", value="所有使用中的格子都可以收成時，才私訊一次", inline=False)
+        e.set_footer(text="開啟通知需要允許這個伺服器的私訊")
+        return e, [
+            self._btn("notifyset", owner, "each", label="每格都通知", emoji="🔔", style=discord.ButtonStyle.success, row=0),
+            self._btn("notifyset", owner, "all", label="全部好了再通知", emoji="🔔", style=discord.ButtonStyle.success, row=0),
+            self._btn("notifyset", owner, "off", label="先不用", emoji="🔕", row=0),
         ]
 
     def _render_hall(self, snap, g, owner, now, arg):

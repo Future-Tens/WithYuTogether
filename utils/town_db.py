@@ -91,6 +91,9 @@ class TownDB:
                 conn.execute("ALTER TABLE town_players ADD COLUMN notify TEXT NOT NULL DEFAULT 'off'")
             if "notify_failed" not in cols:
                 conn.execute("ALTER TABLE town_players ADD COLUMN notify_failed INTEGER NOT NULL DEFAULT 0")
+            # 第一次開小鎮時問過要不要開通知了沒；預設 1，欄位加入前的舊玩家不會再被問（新玩家由 ensure_player 寫 0）
+            if "notify_asked" not in cols:
+                conn.execute("ALTER TABLE town_players ADD COLUMN notify_asked INTEGER NOT NULL DEFAULT 1")
             if "notified" not in plot_cols:
                 # 已通知的位元（1 = 成熟、2 = 快過熟），種下新作物時歸零
                 conn.execute("ALTER TABLE town_plots ADD COLUMN notified INTEGER NOT NULL DEFAULT 0")
@@ -248,8 +251,8 @@ class TownDB:
         start = self.content.settings["start"]
         with self.tx() as conn:
             created = conn.execute(
-                """INSERT OR IGNORE INTO town_players (guild_id, user_id, name, gold, plot_count, created_at)
-                   VALUES (?,?,?,?,?,?)""", (g, u, name, start["gold"], start["plots"], now)).rowcount == 1
+                """INSERT OR IGNORE INTO town_players (guild_id, user_id, name, gold, plot_count, created_at, notify_asked)
+                   VALUES (?,?,?,?,?,?,0)""", (g, u, name, start["gold"], start["plots"], now)).rowcount == 1
             conn.execute("UPDATE town_players SET name=? WHERE guild_id=? AND user_id=?", (name, g, u))
         return created
 
@@ -951,6 +954,18 @@ class TownDB:
             if new != "off":
                 self._notify_events(conn, g, u, "each", now)
         return new
+
+    def answer_notify(self, guild_id, user_id, mode):
+        """新玩家回答要不要開通知：直接設成選的模式，並記下已經問過。"""
+        g, u = self._ids(guild_id, user_id)
+        if mode not in svc.NOTIFY_MODES:
+            raise TownError("沒有這種通知模式。")
+        with self.tx() as conn:
+            if self._player(conn, g, u)["notify_asked"]:
+                raise TownError("你已經選過了，之後可以在小鎮首頁按「通知」切換。")
+            conn.execute("UPDATE town_players SET notify=?, notify_failed=0, notify_asked=1 WHERE guild_id=? AND user_id=?",
+                         (mode, g, u))
+        return mode
 
     def pending_notifications(self, now):
         """背景排程用：所有開了通知的玩家該收到的私訊，並標記為已通知。"""

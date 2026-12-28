@@ -1,4 +1,4 @@
-"""活躍系統的指令：/活躍、/活躍獎品 新增｜刪除、/活躍紀錄。
+"""活躍系統的指令：/活躍、/活躍獎品 新增｜刪除｜查看、/活躍紀錄。
 只註冊在 config.json 的 activity_guild_id 列的伺服器（可以填一個或陣列）；活躍畫面本身由 TownCog 繪製（按鈕走小鎮那套 DynamicItem）。"""
 import time
 import traceback
@@ -8,7 +8,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from cogs.town_cog import NO_PINGS, PURPLE, load_activity_guilds
-from utils.town_service import TownError
+from utils.town_service import TownError, activity_open
 
 ADMIN = discord.Permissions(manage_guild=True)
 
@@ -53,6 +53,10 @@ class ActivityCog(commands.Cog):
         @prizes.command(name="刪除", description="刪除一個兌換獎品（還沒發放的紀錄會保留）")
         async def delete_prize(interaction: discord.Interaction):
             await self.delete_prize(interaction)
+
+        @prizes.command(name="查看", description="查看目前設定的兌換獎品（活躍系統準備中也能用）")
+        async def list_prizes(interaction: discord.Interaction):
+            await self.list_prizes(interaction)
 
         @app_commands.command(name="活躍紀錄", description="查看還沒發放的虛寶兌換，標成已發放（管理員）")
         @app_commands.guild_only()
@@ -139,9 +143,25 @@ class ActivityCog(commands.Cog):
             await interaction.response.send_message(str(e), ephemeral=True)
             return
         shown = emoji or self.town.content.activity["default_emoji"]
+        when = ("玩家重新整理活躍畫面就會看到。" if activity_open(self.town.content)
+                else "活躍系統還在準備中，開放後玩家才會看到。")
         await interaction.response.send_message(
-            f"✅ 新增獎品 {shown} **{name.strip()}**：每月 {monthly_qty} 個、{cost} 點。玩家重新整理活躍畫面就會看到。",
-            ephemeral=True)
+            f"✅ 新增獎品 {shown} **{name.strip()}**：每月 {monthly_qty} 個、{cost} 點。{when}", ephemeral=True)
+
+    async def list_prizes(self, interaction):
+        """目前的獎品設定；不檢查活躍系統是否開放，讓管理員可以先設定好。"""
+        if not await self._guard(interaction, admin=True):
+            return
+        content = self.town.content
+        prizes = self.town.act.prizes(interaction.guild_id, int(time.time()))
+        e = discord.Embed(title=f"🎁 活躍獎品（{len(prizes)}／{content.activity['max_prizes']}）", color=PURPLE)
+        status = ("🟢 活躍系統**開放中**，玩家現在就能兌換。" if activity_open(content)
+                  else "🟡 活躍系統**準備中**，玩家還看不到這些獎品，可以先設定好。")
+        lines = [f"{self.town._prize_emoji_text(p['emoji'])} **{p['name']}** — {p['cost']:,} 點"
+                 f" · 每月 {p['monthly_qty']} 個（本月剩 {p['remaining']} 個）" for p in prizes]
+        e.description = status + "\n\n" + ("\n".join(lines) or "目前沒有獎品。")
+        e.set_footer(text="用 /活躍獎品 新增、/活躍獎品 刪除 調整 · 每月 1 號補滿")
+        await interaction.response.send_message(embed=e, ephemeral=True, allowed_mentions=NO_PINGS)
 
     async def delete_prize(self, interaction):
         if not await self._guard(interaction, admin=True):
