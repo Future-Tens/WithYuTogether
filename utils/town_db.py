@@ -553,7 +553,7 @@ class TownDB:
     # ---------- 社交 ----------
 
     def water(self, guild_id, owner_id, actor_id, now):
-        """幫別人澆水：自動選剩餘時間最長、還沒澆過的作物。"""
+        """幫別人澆水：所有生產中、還沒澆過的格子一次全部澆完。幫忙的人每天最多 water_daily_cap 次。"""
         g, owner = self._ids(guild_id, owner_id)
         actor = str(actor_id)
         social = self.content.settings["social"]
@@ -568,21 +568,20 @@ class TownDB:
             used = conn.execute("SELECT COUNT(*) FROM town_social WHERE guild_id=? AND actor_id=? AND action='water' AND day=?",
                                 (g, actor, today)).fetchone()[0]
             if used >= social["water_daily_cap"]:
-                raise TownError(f"你今天已經幫忙 {used} 次了，明天再來吧！")
+                raise TownError(f"你今天的 {social['water_daily_cap']} 次幫忙已經用完了，明天（台灣時間 00:00 後）再來吧！")
             try:
                 conn.execute("INSERT INTO town_social (guild_id, actor_id, target_id, action, day, created_at) VALUES (?,?,?,?,?,?)",
                              (g, actor, owner, "water", today, now))
             except sqlite3.IntegrityError:
                 raise TownError("你今天已經幫過這位朋友了。") from None
-            plot = max(candidates, key=lambda p: p["ready_at"])
-            saved = int((plot["ready_at"] - now) * social["water_speedup"])
-            conn.execute("UPDATE town_plots SET watered_by=?, ready_at = ready_at - ? WHERE guild_id=? AND user_id=? AND slot=?",
-                         (actor, saved, g, owner, plot["slot"]))
-            reward = social["water_reward"]
+            for p in candidates:
+                saved = int((p["ready_at"] - now) * social["water_speedup"])
+                conn.execute("UPDATE town_plots SET watered_by=?, ready_at = ready_at - ? WHERE guild_id=? AND user_id=? AND slot=?",
+                             (actor, saved, g, owner, p["slot"]))
+            reward = social["water_reward"]  # 只給幫忙的人
             self._add_gold(conn, g, actor, reward, "water_reward", now)
-            self._add_gold(conn, g, owner, reward, "water_reward", now)
             activity = self._activity(conn, g, actor, "help", now)
-        return {"slot": plot["slot"], "crop_id": plot["crop_id"], "saved": saved, "reward": reward,
+        return {"slots": sorted(p["slot"] for p in candidates), "reward": reward,
                 "remaining": social["water_daily_cap"] - used - 1, "activity": activity}
 
     def like(self, guild_id, owner_id, actor_id, now):

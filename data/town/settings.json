@@ -15,6 +15,6 @@
     ],
     "checkin": { "daily": 50, "milestones": { "7": 200, "30": 1000, "100": 3000 } },
     "freshness": { "min_grace_hours": 2, "overripe_pct": 50, "pest_pct": 70 },
-    "social": { "water_reward": 5, "water_speedup": 0.1, "water_daily_cap": 5, "pest_reward": 10 },
+    "social": { "water_reward": 500, "water_speedup": 0.1, "water_daily_cap": 1, "pest_reward": 10 },
     "notify": { "overripe_warn_minutes": 60 }
 }

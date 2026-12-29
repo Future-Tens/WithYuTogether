@@ -485,9 +485,10 @@ class TownCog(commands.Cog):
         w = svc.words(self.content, svc.player_job(snap["player"]))
         if action == "water":
             r = self.db.water(g, owner, user, now)
-            crop = self.content.crops[r["crop_id"]]
-            text = (f"{w['water_emoji']} 你幫 <@{owner}> 第 {r['slot']} 格的{crop['emoji']}{crop['name']}{w['water']}，"
-                    f"提早了 {fmt_duration(r['saved'])}！你們各得 {r['reward']} 風幣。今天還能幫忙 {r['remaining']} 次。")
+            text = (f"{w['water_emoji']} 你幫 <@{owner}> 的 {len(r['slots'])} 格{w['plot']}全部{w['water']}了，"
+                    f"剩下的時間縮短 {self.content.settings['social']['water_speedup']:.0%}！"
+                    f"你得到 **{r['reward']} 風幣**。"
+                    + (f"今天還能幫忙 {r['remaining']} 次。" if r["remaining"] else "今天的幫忙用完了，明天再來吧！"))
         elif action == "like":
             r = self.db.like(g, owner, user, now)
             text = f"❤️ 你幫 <@{owner}> 的小鎮按了讚！目前人氣 {r['likes']}。"
