@@ -929,9 +929,16 @@ class TownCog(commands.Cog):
             e.add_field(name=f"{ev['emoji']} 特別場地 · {look['emoji']}{look['name']}", inline=False,
                         value=f"Lv{st['level']} — {self._packet_status(st, ev, now)}"
                               + (f"\n🎒 有 {held} 個紅包可以打開" if held else ""))
-        fests = self._festival_lines(g, now)
+        # 首頁只列慶典名稱和結束時間，效果說明在慶典頁
+        info = self.content.festivals["festivals"]
+        fests = [f"{info[f]['emoji']} {info[f]['name']}（<t:{end}:R>結束）" for f, end in self.db.festivals(g, now).items() if f in info]
         if fests:
-            e.add_field(name="🎆 全服慶典", value="\n".join(fests), inline=False)
+            e.add_field(name="🎆 全服慶典", value=" · ".join(fests), inline=False)
+        # 區塊之間空一行；Discord 會去掉結尾的空白，所以用零寬字元撐住
+        blocks = [i for i, f in enumerate(e.fields) if not f.inline]
+        for i in blocks[:-1]:
+            f = e.fields[i]
+            e.set_field_at(i, name=f.name, value=f.value + "\n\u200b", inline=False)
         e.set_footer(text="朋友可以用最下排按鈕幫忙 · 每天 00:00（台灣時間）換日")
         # 有東西可以收的地方按鈕變綠色
         def go(flag):
