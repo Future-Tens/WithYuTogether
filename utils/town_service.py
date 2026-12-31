@@ -58,6 +58,8 @@ class Content:
         need(DEFAULT_JOB in self.jobs, f"jobs.json 沒有 {DEFAULT_JOB}")
         need(sorted(products) == sorted(self.crops), "每種產物必須剛好屬於一個職業")
         need(sorted(made) == sorted(r for r, v in recipes.items() if not v.get("retired")), "每種配方必須剛好屬於一個職業")
+        cats = [a["category"] for a in self.achievements.values()]
+        need(all(cats.count(c) <= 24 for c in cats), "每個成就分類最多 24 個（稱號選單放不下）")
         base = self.jobs[DEFAULT_JOB]
         for job, info in self.jobs.items():
             need(len(info["products"]) == len(base["products"]) and len(info["recipes"]) == len(base["recipes"]),
@@ -82,6 +84,20 @@ def find_code(content, text):
     """玩家輸入的文字對應的兌換碼 id，沒有就回傳 None。"""
     key = _code_key(text)
     return next((cid for cid, c in content.codes.items() if _code_key(c["code"]) == key), None)
+
+
+def code_reward_text(content, code):
+    """獎勵的文字，例如「50,000 風幣」或「🧧紅包 ×5」。"""
+    parts = [f"{code['gold']:,} 風幣"] if code.get("gold") else []
+    for item_id, n in code.get("items", {}).items():
+        info = item_info(content, item_id)
+        parts.append(f"{info['emoji']}{info['name']} ×{n}")
+    return "、".join(parts)
+
+
+def code_has_packets(code):
+    """紅包只有在舉辦紅包活動的伺服器才能打開，所以也只能領到那裡。"""
+    return any(i.startswith("packet:") for i in code.get("items", {}))
 
 
 def code_expired(code, now):
@@ -341,6 +357,21 @@ def festival_extra(content, active, tier, rng=random):
     return 1 if rng.random() < content.festivals["festivals"]["harvest"]["extra_chance"][str(tier)] else 0
 
 
+def special_festivals(content, now):
+    """進行中的限時特別慶典（festivals.json 的 special）：所有伺服器自動開始，不能施放。
+    start / end 是台灣時間當天 00:00，end 當天不算。"""
+    return [{**f, "ends_at": day_start(f["end"])} for f in content.festivals["special"]
+            if day_start(f["start"]) <= now < day_start(f["end"])]
+
+
+def quest_mult(content, now):
+    """任務風幣獎勵的倍率（特別慶典），平常是 1。交付當下計算。"""
+    mult = 1
+    for f in special_festivals(content, now):
+        mult *= f.get("quest_mult", 1)
+    return mult
+
+
 def festival_end(content, festival, ends_at, now):
     """再施放一次之後的結束時間；會超過天數上限時回傳 None。"""
     end = max(ends_at or 0, now) + content.festivals["festivals"][festival]["days"] * 24 * HOUR
@@ -585,14 +616,15 @@ def requirement_unfresh(content, match, inventory):
 
 def allocate(content, requirements, inventory):
     """inventory: {item_id: qty}。回傳 (是否足夠, 每項需求擁有的數量, 要扣的 {item_id: qty})。
-    指定作物先扣，萬用需求最後扣，且從最便宜的開始。"""
+    指定作物先扣，萬用需求最後扣。萬用需求從最貴的開始（獎勵依實際交出的計價），加工品從最便宜的品質開始。"""
     left = dict(inventory)
     have, take = [0] * len(requirements), {}
     order = sorted(range(len(requirements)), key=lambda k: "*" in requirements[k]["match"])
     for k in order:
         req = requirements[k]
+        wild = "*" in req["match"]
         items = sorted((i for i in left if left[i] > 0 and requirement_matches(content, req["match"], i)),
-                       key=lambda i: item_info(content, i)["price"])
+                       key=lambda i: item_info(content, i)["price"], reverse=wild)
         need = req["qty"]
         for i in items:
             n = min(need, left[i])

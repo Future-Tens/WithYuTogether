@@ -328,14 +328,17 @@ class TownDB:
             return self._check_code(conn, str(user_id), code_id, now)
 
     def redeem_code(self, guild_id, user_id, code_id, now):
-        """領取兌換碼的風幣；檢查和發放在同一個交易裡，連點也只會領到一次。回傳兌換碼設定。"""
+        """領取兌換碼的獎勵（風幣、物品）；檢查和發放在同一個交易裡，連點也只會領到一次。回傳兌換碼設定。"""
         g, u = self._ids(guild_id, user_id)
         with self.tx() as conn:
             code = self._check_code(conn, u, code_id, now)
             self._player(conn, g, u)
             conn.execute("INSERT INTO town_code_redemptions (code_id, user_id, guild_id, gold, created_at) VALUES (?,?,?,?,?)",
-                         (code_id, u, g, code["gold"], now))
-            self._add_gold(conn, g, u, code["gold"], "code", now)
+                         (code_id, u, g, code.get("gold", 0), now))
+            if code.get("gold"):
+                self._add_gold(conn, g, u, code["gold"], "code", now)
+            for item_id, n in code.get("items", {}).items():
+                self._add_item(conn, g, u, item_id, n)
         return code
 
     # ---------- 簽到 ----------
@@ -894,7 +897,7 @@ class TownDB:
                            for r, h in zip(q["requirements"], have) if h < r["qty"]]
                 raise TownError("背包裡的東西不夠，還缺：" + "、".join(missing) + f"（{self._words(p)['product']}要 100% 新鮮的才算）")
             self._take_items(conn, g, u, take)
-            reward = svc.quest_reward(self.content, q, take)
+            reward = round(svc.quest_reward(self.content, q, take) * svc.quest_mult(self.content, now))
             conn.execute("UPDATE town_quests SET status='done', completed_by=?, completed_at=?, reward=? WHERE id=?",
                          (u, now, reward, quest_id))
             self._add_gold(conn, g, u, reward, "quest", now)

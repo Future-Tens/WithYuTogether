@@ -73,9 +73,9 @@ class RedpacketDB:
 
     @staticmethod
     def _ranking(conn, g, event_id):
-        """[{user_id, name, points}]：風點高的在前，同分時先達到的在前。"""
+        """[{user_id, name, job, points}]：風點高的在前，同分時先達到的在前。"""
         return [dict(r) for r in conn.execute(
-            """SELECT e.user_id, p.name, e.points FROM event_redpacket e
+            """SELECT e.user_id, p.name, p.job, e.points FROM event_redpacket e
                LEFT JOIN town_players p ON p.guild_id = e.guild_id AND p.user_id = e.user_id
                WHERE e.guild_id=? AND e.event_id=? AND e.points > 0
                ORDER BY e.points DESC, e.scored_at, e.rowid""", (g, event_id))]
@@ -87,8 +87,13 @@ class RedpacketDB:
         with self.town.tx() as conn:
             row = self._row(conn, g, event["id"], u)
             ranking = self._ranking(conn, g, event["id"])
-            return {**row, "packets": self._packets(conn, g, u), "top": ranking[:5], "players": len(ranking),
+            return {**row, "packets": self._packets(conn, g, u),
                     "rank": next((i for i, r in enumerate(ranking, 1) if r["user_id"] == u), None)}
+
+    def leaderboard(self, guild_id, event, limit=10):
+        """風點排行，欄位跟 TownDB.leaderboard 一樣（v = 風點）。"""
+        with self.town.read() as conn:
+            return [{**r, "v": r["points"]} for r in self._ranking(conn, str(guild_id), event["id"])[:limit]]
 
     def start(self, guild_id, user_id, event, now, rng=random):
         """花風幣開始生產一次。回傳 {"ready_at", "cost"}。"""

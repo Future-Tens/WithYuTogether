@@ -1,5 +1,9 @@
 {
     "max_days": 30,
+    "special": [
+        { "name": "新年任務加倍送", "emoji": "🧨", "start": "2027-01-02", "end": "2027-01-10",
+          "desc": "任務牆的風幣獎勵變成 1.5 倍", "quest_mult": 1.5 }
+    ],
     "festivals": {
         "harvest": { "name": "楓風豐收祭", "emoji": "🍁", "price": 50000, "days": 7,
                      "desc": "收成時，小／中／大型格子有 5%／10%／20% 機率多收 1 個",

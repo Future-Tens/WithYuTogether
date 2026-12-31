@@ -6,6 +6,7 @@ import traceback
 import discord
 from discord.ext import commands
 
+from utils import event_service as ev_svc
 from utils import town_service as svc
 from utils.town_service import TownError
 
@@ -64,19 +65,36 @@ class CodeCog(commands.Cog):
         if not guilds:
             raise TownError("你還沒有開始經營小鎮。先到伺服器輸入 `/小鎮`，再回來傳一次兌換碼。")
         c = content.codes[code_id]
+        if svc.code_has_packets(c):
+            guilds = [g for g in guilds if self._packet_event(g.id, now)]
+            if not guilds:
+                raise TownError("這個獎勵是紅包，只能領到有舉辦紅包活動的伺服器，而且你要在那裡有小鎮。")
         view = discord.ui.View(timeout=None)
         view.add_item(CodeSelect(code_id, [discord.SelectOption(label=g.name[:100], value=str(g.id), emoji="🏡")
                                            for g in guilds[:MAX_OPTIONS]]))
-        return (f"{c['emoji']} **{c['name']}**：可以領取 **{c['gold']:,} 風幣**！\n"
+        head = f"{c['message']}\n\n" if c.get("message") else f"{c['emoji']} **{c['name']}**："
+        return (f"{head}可以領取 **{svc.code_reward_text(content, c)}**！\n"
                 "要領到哪個伺服器的小鎮？每人只能領一次，選好就不能更改。"), view
+
+    def _packet_event(self, guild_id, now):
+        """這個伺服器正在舉辦的紅包活動，沒有就回傳 None。"""
+        ev = ev_svc.current_event(self.town.content, now) if self.town._is_activity_guild(guild_id) else None
+        return ev if ev and ev["type"] == "redpacket" else None
 
     async def on_pick(self, interaction, code_id, guild_id):
         try:
             guild = self.bot.get_guild(guild_id)
             if guild is None or self.town is None:
                 raise TownError("現在沒辦法領到這個伺服器，請重新傳一次兌換碼。")
-            c = self.town.db.redeem_code(guild_id, interaction.user.id, code_id, int(time.time()))
-            text = (f"{c['emoji']} 領取成功！**{c['gold']:,} 風幣**已經放進你在 **{guild.name}** 的小鎮。\n"
+            uid, now, content = interaction.user.id, int(time.time()), self.town.content
+            packets = svc.code_has_packets(content.codes.get(code_id, {}))
+            ev = self._packet_event(guild_id, now) if packets else None
+            if packets and ev is None:
+                raise TownError("這個伺服器現在沒有紅包活動，請重新傳一次兌換碼。")
+            c = self.town.db.redeem_code(guild_id, uid, code_id, now)
+            if ev:  # 建立活動紀錄，沒開過活動頁的人結算時也會自動打開紅包
+                self.town.act.redpacket.state(guild_id, uid, ev, now)
+            text = ((f"{c['message']}\n\n" if c.get("message") else f"{c['emoji']} ") + f"領取成功！**{svc.code_reward_text(content, c)}**已經放進你在 **{guild.name}** 的小鎮。\n"
                     + self.town._home_link(guild_id, interaction.user.id))
         except TownError as e:
             text = str(e)

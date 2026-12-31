@@ -5,5 +5,13 @@
     "emoji": "🧧",
     "gold": 50000,
     "last_day": "2027-02-10"
+  },
+  "newyear_2027": {
+    "code": "風和日暄2027",
+    "name": "新年快樂",
+    "message": "🧧 新年快樂！希望新的一年也可以陪伴大家！！",
+    "emoji": "🧧",
+    "items": { "packet:red:normal": 5 },
+    "last_day": "2027-01-01"
   }
 }
