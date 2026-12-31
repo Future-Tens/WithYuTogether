@@ -1040,6 +1040,23 @@ class TownDB:
                                (g, u)).fetchone()
         return (row["home_channel"], row["home_message"]) if row and row["home_channel"] and row["home_message"] else None
 
+    def remember_home_message(self, guild_id, user_id, channel_id, message_id):
+        """玩家按了舊的小鎮訊息、但還沒有紀錄時補記（之後的私訊才有連結）；已經有紀錄就不動。"""
+        if self.home_message(guild_id, user_id) is not None:
+            return
+        g, u = self._ids(guild_id, user_id)
+        with self.tx() as conn:
+            conn.execute("""UPDATE town_players SET home_channel=?, home_message=?
+                            WHERE guild_id=? AND user_id=? AND home_message IS NULL""",
+                         (str(channel_id), str(message_id), g, u))
+
+    def town_channels(self, guild_id):
+        """這個伺服器裡大家開小鎮的頻道 id（int），最多人用的在前。"""
+        with self.read() as conn:
+            return [int(r["home_channel"]) for r in conn.execute(
+                """SELECT home_channel FROM town_players WHERE guild_id=? AND home_channel IS NOT NULL
+                   GROUP BY home_channel ORDER BY COUNT(*) DESC, home_channel""", (str(guild_id),))]
+
     def pop_notify_failed(self, guild_id, user_id):
         """回傳是否有私訊失敗的提醒，並清掉（只提醒一次）。"""
         g, u = self._ids(guild_id, user_id)

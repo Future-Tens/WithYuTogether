@@ -255,9 +255,14 @@ class TownCog(commands.Cog):
         traceback.print_exception(error)
 
     def _home_link(self, guild_id, user_id, button=None):
-        """私訊最後的連結：直接跳到玩家最新的小鎮訊息；沒有紀錄就只連到伺服器。button = 要按的按鈕。"""
+        """私訊最後的連結：直接跳到玩家最新的小鎮訊息；沒有紀錄就連到最多人開小鎮的頻道，再沒有才連到伺服器。
+        button = 要按的按鈕。訊息網址和 <#頻道> 在 Discord 都會顯示成頻道，只有伺服器的網址不會。"""
         home, press = self.db.home_message(guild_id, user_id), f"，按「{button}」" if button else ""
         if home is None:
+            guild = self.bot.get_guild(int(guild_id))
+            channel = next((c for c in self.db.town_channels(guild_id) if guild and guild.get_channel_or_thread(c)), None)
+            if channel:
+                return f"到 <#{channel}> 輸入 `/小鎮`{press}"
             return f"到伺服器輸入 `/小鎮`{press}～ https://discord.com/channels/{guild_id}"
         return (f"點連結回到你的小鎮{press}～ https://discord.com/channels/{guild_id}/{home[0]}/{home[1]}\n"
                 "-# 找不到訊息的話，重新輸入 `/小鎮` 就好")
@@ -463,6 +468,9 @@ class TownCog(commands.Cog):
                 announces += ach_announces
             embed, view = self.render(page, g, owner, now, arg=page_arg, notice=notice)
             await interaction.response.edit_message(embed=embed, view=view, allowed_mentions=NO_PINGS)
+            msg = interaction.message
+            if msg is not None and not msg.flags.ephemeral:
+                self.db.remember_home_message(g, owner, msg.channel.id, msg.id)
             for text in announces:
                 await send_announcement(interaction.guild, text, fallback=interaction.channel,
                                         allowed_mentions=NO_PINGS)
