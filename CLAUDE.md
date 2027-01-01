@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-WithYuTogether is a Discord bot (discord.py, slash commands) whose user-facing text and comments are in Traditional Chinese. Cogs cover tarot, horoscope, food picker, reminders, MapleStory (Nexon API), and Valorant (HenrikDev API).
+WithYuTogether is a Discord bot (discord.py, slash commands) whose user-facing text and comments are in Traditional Chinese. Cogs cover tarot, horoscope, food picker, reminders, and Valorant (HenrikDev API).
 
 ## Running
 
@@ -15,7 +15,7 @@ python main.py
 
 Run from the repo root: all paths (`config.json`, `data/...`, `./cogs`) are relative to the working directory. There is no test suite, linter, or build step.
 
-`config.json` (gitignored) holds `token`, `test_token`, `nexon_api_key`, `valorant_api_key`, `activity_guild_id`. `main.py` reads `token`, or `test_token` with `python main.py test` (test mode puts runtime data in `data/test/` via `utils/runtime.data_path`); the API keys are read directly from `config.json` by `cogs/maple_cog.py` and `utils/valorant_api.py`.
+`config.json` (gitignored) holds `token`, `test_token`, `valorant_api_key`, `activity_guild_id`. `main.py` reads `token`, or `test_token` with `python main.py test` (test mode puts runtime data in `data/test/` via `utils/runtime.data_path`); the Valorant API key is read directly from `config.json` by `utils/valorant_api.py`.
 
 ## Architecture
 
