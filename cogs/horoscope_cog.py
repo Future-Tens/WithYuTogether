@@ -1,3 +1,4 @@
+import asyncio
 import discord
 import datetime
 import unicodedata
@@ -41,6 +42,7 @@ class HoroscopeCog(commands.Cog):
             select.add_option(label=name, value=name)
         
         async def select_callback(inter: discord.Interaction):
+            await inter.response.defer() # 先回應，避免抓網頁超過 Discord 的 3 秒期限
             astro_name = select.values[0]
             idx = self.astro_map[astro_name]
             url = f"https://astro.click108.com.tw/daily_{idx}.php?iAstro={idx}"
@@ -52,7 +54,8 @@ class HoroscopeCog(commands.Cog):
             }
             # 執行爬蟲 (不檢查 SSL)
             try:
-                resp = requests.get(url, headers=headers, verify=False, timeout=10)
+                # 放到執行緒，抓網頁時才不會卡住整個機器人
+                resp = await asyncio.to_thread(requests.get, url, headers=headers, verify=False, timeout=10)
                 resp.encoding = 'utf-8'
                 soup = BeautifulSoup(resp.text, 'html.parser')
                 
@@ -78,9 +81,9 @@ class HoroscopeCog(commands.Cog):
                 embed.add_field(name="🍀 今日開運指南", value=lucky_ansi, inline=False)
                 embed.set_footer(text=f"查詢時間 {datetime.datetime.now().strftime('%H:%M')}")
 
-                await inter.response.edit_message(content=None, embed=embed, view=None)
+                await inter.edit_original_response(content=None, embed=embed, view=None)
             except Exception as e:
-                await inter.response.edit_message(content=f"抓取資料失敗：{e}", view=None)
+                await inter.edit_original_response(content=f"抓取資料失敗：{e}", view=None)
 
         select.callback = select_callback
         view.add_item(select)
