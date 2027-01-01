@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-WithYuTogether is a Discord bot (discord.py, slash commands) whose user-facing text and comments are in Traditional Chinese. Cogs cover tarot, horoscope, food picker, reminders, chat levels, quotes, and Valorant (HenrikDev API).
+WithYuTogether is a Discord bot (discord.py, slash commands) whose user-facing text and comments are in Traditional Chinese. Cogs cover tarot, horoscope, food picker, reminders, chat levels, quotes, voice time, the 誰是臥底 party game, and Valorant (HenrikDev API).
 
 ## Running
 
@@ -46,6 +46,8 @@ Run from the repo root: all paths (`config.json`, `data/...`, `./cogs`) are rela
 - 兌換碼: `cogs/code_cog.py` listens for DMs, matches `data/town/codes.json` (`svc.find_code`, case/width/space-insensitive), and lets the player pick one of the servers where they have a town. One claim per code and person across all servers (`town_code_redemptions` PK); ledger reason `code` is excluded from the weekly leaderboard. A code gives `gold` and/or `items`; one with `packet:` items can only be claimed in guilds running the red packet event. Never rename or reuse a code's id: claims are keyed by it.
 - 聊天等級: `cogs/level_cog.py` (`on_message`, `/等級`, `/等級排行`, `/設定等級`) + `utils/level_db.py` (`level_users` per guild+user, `level_settings`); tunables in `data/level.json`. Only cumulative `xp` is stored and the level is computed by `progress`, so changing `xp_to_next` re-levels everyone. The cooldown is in memory only. Level-up role rewards are not built yet: see `docs/TODO.md`.
 - 群友名言集: `cogs/quote_cog.py` (message context menu 收藏名言, `/名言`, `/名言排行`, `/設定名言`) + `utils/quote_db.py` (`quotes`, `quote_settings`). `can_show` only lets a quote appear where every role that sees the target channel also sees the source channel, so private-channel quotes never leak; use it for any new place that shows quotes. A quote deleted by its author keeps a blanked `blocked` row so it cannot be saved again. The daily post (12:00 UTC+8) prefers quotes said on this day in past years, then the least recently posted.
+- 語音陪伴榜: `cogs/voice_cog.py` (`/語音排行`, `/語音紀錄`, `/語音隱私`) + `utils/voice_db.py` (`voice_time`, `voice_pairs`, `voice_optout`; minutes per UTC+8 month). `tick_loop` samples voice channels every minute instead of tracking join/leave, so a restart loses at most a few minutes. Only channels with 2+ listening humans count (`active_groups`). Recording is on by default; opting out deletes the person's rows, pairs included.
+- 誰是臥底: `cogs/undercover_cog.py` (`/誰是臥底`) + `utils/undercover.py` (pure rules, `Game`); word pairs in `data/undercover_words.json`. Players are the humans in the caller's voice channel; words go out by DM, with the 看我的詞 button as fallback for closed DMs. Games live in memory only (one per voice channel, `UndercoverCog.games`), so a restart ends them. Never tell a player they are the undercover before the game reveals it.
 - Announcements go through `utils/announce.send_announcement`, which sends to the channel set with `/設定公告` (`cogs/settings_cog.py`, stored in `guild_settings.announce_channel`) or falls back to the given channel.
 - `ValorantCog` creates the `DatabaseManager` lazily (`__lazy_init_db`) on first command and caches MMR/match data in `valorant_accounts`.
 
