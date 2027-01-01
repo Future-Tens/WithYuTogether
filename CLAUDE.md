@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-WithYuTogether is a Discord bot (discord.py, slash commands) whose user-facing text and comments are in Traditional Chinese. Cogs cover tarot, horoscope, food picker, reminders, and Valorant (HenrikDev API).
+WithYuTogether is a Discord bot (discord.py, slash commands) whose user-facing text and comments are in Traditional Chinese. Cogs cover tarot, horoscope, food picker, reminders, chat levels, and Valorant (HenrikDev API).
 
 ## Running
 
@@ -44,6 +44,7 @@ Run from the repo root: all paths (`config.json`, `data/...`, `./cogs`) are rela
     - 紅包活動 (event type `redpacket`, `events.json` `redpacket`): `utils/redpacket_db.py`, table `event_redpacket` (one row per event+player: field level, current production, 風點, `notify`). The packet-ready DM is on by default and separate from `town_players.notify`: toggled by `rpnotify` on the event page, sent by `TownCog._notify_packets` in `notify_loop`, `notify=-1` = turned off after a failed DM. 風點 are not activity points and only rank players. Packets are items `packet:red:<mutation>` (price 0, excluded from every sell path). `settle` opens leftovers, then inserts the schedule entry's `titles` (`retired` achievements with a `suffix`) for the top 3.
     - On the activity guild the home page has 5 rows (row 2 = event + 活躍 + 成就 + 排行榜, row 3 = refresh/notify/visit, visitors on row 4) and a field with the red packet field status.
 - 兌換碼: `cogs/code_cog.py` listens for DMs, matches `data/town/codes.json` (`svc.find_code`, case/width/space-insensitive), and lets the player pick one of the servers where they have a town. One claim per code and person across all servers (`town_code_redemptions` PK); ledger reason `code` is excluded from the weekly leaderboard. A code gives `gold` and/or `items`; one with `packet:` items can only be claimed in guilds running the red packet event. Never rename or reuse a code's id: claims are keyed by it.
+- 聊天等級: `cogs/level_cog.py` (`on_message`, `/等級`, `/等級排行`, `/設定等級`) + `utils/level_db.py` (`level_users` per guild+user, `level_settings`); tunables in `data/level.json`. Only cumulative `xp` is stored and the level is computed by `progress`, so changing `xp_to_next` re-levels everyone. The cooldown is in memory only. Level-up role rewards are not built yet: see `docs/TODO.md`.
 - Announcements go through `utils/announce.send_announcement`, which sends to the channel set with `/設定公告` (`cogs/settings_cog.py`, stored in `guild_settings.announce_channel`) or falls back to the given channel.
 - `ValorantCog` creates the `DatabaseManager` lazily (`__lazy_init_db`) on first command and caches MMR/match data in `valorant_accounts`.
 
