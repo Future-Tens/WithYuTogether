@@ -8,10 +8,10 @@ SCHEMA = [
         xp INTEGER NOT NULL DEFAULT 0,
         messages INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (guild_id, user_id))""",
-    # channel_id 為 NULL = 在玩家聊天的頻道通知
+    # 升級通知，沒有這一列 = 不通知；notify = 1 且 channel_id 為 NULL = 在玩家聊天的頻道通知
     """CREATE TABLE IF NOT EXISTS level_settings (
         guild_id TEXT PRIMARY KEY,
-        notify INTEGER NOT NULL DEFAULT 1,
+        notify INTEGER NOT NULL DEFAULT 0,
         channel_id TEXT)""",
 ]
 
@@ -81,7 +81,7 @@ class LevelDB:
             row = conn.execute("SELECT notify, channel_id FROM level_settings WHERE guild_id=?",
                                (str(guild_id),)).fetchone()
         if row is None:
-            return True, None
+            return False, None
         return bool(row["notify"]), int(row["channel_id"]) if row["channel_id"] else None
 
     def set_settings(self, guild_id, notify, channel_id):

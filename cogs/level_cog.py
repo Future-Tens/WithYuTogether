@@ -46,8 +46,9 @@ class LevelCog(commands.Cog):
         notify, channel_id = self.db.get_settings(message.guild.id)
         if not notify:
             return
-        # 指定的頻道不見了就改在聊天的頻道通知
-        channel = (message.guild.get_channel_or_thread(channel_id) if channel_id else None) or message.channel
+        channel = message.guild.get_channel_or_thread(channel_id) if channel_id else message.channel
+        if channel is None:
+            return  # 指定的頻道被刪掉了
         try:
             await channel.send(f"🎉 恭喜 {message.author.mention} 升到 **Lv.{level}**！",
                                allowed_mentions=discord.AllowedMentions.none(), silent=True)
@@ -110,7 +111,7 @@ class LevelCog(commands.Cog):
         elif mode:
             self.db.set_settings(interaction.guild_id, mode == "here", None)
         notify, channel_id = self.db.get_settings(interaction.guild_id)
-        where = "關閉" if not notify else f"發在 <#{channel_id}>" if channel_id else "發在成員聊天的頻道"
+        where = "關閉（選一個頻道就會開啟）" if not notify else f"發在 <#{channel_id}>" if channel_id else "發在成員聊天的頻道"
         await reply(f"{'✅ 已更新。' if mode or channel else ''}升級通知：**{where}**")
 
 
