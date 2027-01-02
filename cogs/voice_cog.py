@@ -153,7 +153,7 @@ class VoiceCog(commands.Cog):
         if self.db.is_optout(interaction.guild_id, interaction.user.id):
             text, view = "🔕 目前**沒有**記錄你的語音時數。", OptInView(self.db)
         else:
-            text, view = ("🎙️ 目前**有**記錄你在這個伺服器的語音時數，以及和誰一起。不會記錄說了什麼。\n"
+            text, view = ("🎙️ 目前**有**記錄你在這個伺服器的語音時數、時段，以及和誰一起。不會記錄說了什麼。\n"
                           "停止後會刪除你的舊紀錄，無法復原。"), OptOutView(self.db)
         await interaction.response.send_message(text, view=view, ephemeral=True)
 

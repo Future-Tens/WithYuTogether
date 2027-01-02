@@ -3,14 +3,14 @@ from discord import app_commands
 from discord.ext import commands
 import json
 import random
-import datetime
 import os
-from utils.runtime import data_path
+import time
+from utils.recap_db import RecapDB, local
 
 class TarotCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.records_path = data_path("tarot_users.json")
+        self.db = RecapDB()  # 抽牌紀錄，也用來判斷每日一次（台灣時間換日）
         self.cards_path = "data/tarot_cards.json"
 
     def load_tarot_cards(self):
@@ -19,28 +19,6 @@ class TarotCog(commands.Cog):
             return []
         with open(self.cards_path, 'r', encoding='utf-8') as f:
             return json.load(f)
-
-    def check_daily_limit(self, user_id):
-        """檢查使用者今天是否已經占卜過"""
-        if not os.path.exists(self.records_path):
-            return False
-        
-        with open(self.records_path, 'r', encoding='utf-8') as f:
-            records = json.load(f)
-            
-        today = str(datetime.date.today())
-        return records.get(str(user_id)) == today
-
-    def save_user_record(self, user_id):
-        """儲存使用者今日占卜紀錄"""
-        records = {}
-        if os.path.exists(self.records_path):
-            with open(self.records_path, 'r', encoding='utf-8') as f:
-                records = json.load(f)
-        
-        records[str(user_id)] = str(datetime.date.today())
-        with open(self.records_path, 'w', encoding='utf-8') as f:
-            json.dump(records, f, indent=4)
 
     @app_commands.command(name="塔羅占卜", description="每日一次的塔羅牌占卜")
     @app_commands.choices(主題=[
@@ -51,7 +29,8 @@ class TarotCog(commands.Cog):
     ])
     async def tarot(self, interaction: discord.Interaction, 主題: app_commands.Choice[str]):
         # 1. 檢查每日限制
-        if self.check_daily_limit(interaction.user.id):
+        now = int(time.time())
+        if self.db.drew_today(interaction.user.id, now):
             await interaction.response.send_message(
                 f"🌙 {interaction.user.mention}，你今天已經進行過占卜了。明天再來吧！", 
                 ephemeral=True
@@ -84,10 +63,10 @@ class TarotCog(commands.Cog):
         if "img" in card and card["img"]:
             embed.set_image(url=card["img"])
         
-        embed.set_footer(text=f"占卜者：{interaction.user.display_name} • 日期：{datetime.date.today()}")
+        embed.set_footer(text=f"占卜者：{interaction.user.display_name} • 日期：{local(now).date()}")
 
         # 5. 儲存紀錄並送出
-        self.save_user_record(interaction.user.id)
+        self.db.add_draw(interaction.user.id, interaction.guild_id, card["id"], is_upright, 主題.value, now)
         await interaction.response.send_message(embed=embed)
 
 async def setup(bot):

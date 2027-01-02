@@ -14,6 +14,13 @@ SCHEMA = [
     """CREATE TABLE IF NOT EXISTS voice_pairs (
         guild_id TEXT, user_a TEXT, user_b TEXT, month TEXT, minutes INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (guild_id, user_a, user_b, month))""",
+    # 年度回顧用：每天的時數（單日最長）和每個月各時段的時數（都在幾點掛）
+    """CREATE TABLE IF NOT EXISTS voice_daily (
+        guild_id TEXT, user_id TEXT, day TEXT, minutes INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (guild_id, user_id, day))""",
+    """CREATE TABLE IF NOT EXISTS voice_hours (
+        guild_id TEXT, user_id TEXT, month TEXT, hour INTEGER, minutes INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (guild_id, user_id, month, hour))""",
     # 不想被記錄的人
     "CREATE TABLE IF NOT EXISTS voice_optout (guild_id TEXT, user_id TEXT, PRIMARY KEY (guild_id, user_id))",
 ]
@@ -45,7 +52,7 @@ class VoiceDB:
 
     def add_minute(self, groups, now):
         """groups = [(guild_id, [同一個頻道的 user_id])]，每個人和每一對各加 1 分鐘。"""
-        month = month_key(now)
+        month, t = month_key(now), datetime.fromtimestamp(now, TPE)
         with self._conn() as conn:
             optout = {(r["guild_id"], r["user_id"]) for r in conn.execute("SELECT * FROM voice_optout")}
             for guild_id, user_ids in groups:
@@ -54,6 +61,12 @@ class VoiceDB:
                 conn.executemany("""INSERT INTO voice_time VALUES (?,?,?,1)
                                     ON CONFLICT DO UPDATE SET minutes = minutes + 1""",
                                  [(g, u, month) for u in users])
+                conn.executemany("""INSERT INTO voice_daily VALUES (?,?,?,1)
+                                    ON CONFLICT DO UPDATE SET minutes = minutes + 1""",
+                                 [(g, u, t.date().isoformat()) for u in users])
+                conn.executemany("""INSERT INTO voice_hours VALUES (?,?,?,?,1)
+                                    ON CONFLICT DO UPDATE SET minutes = minutes + 1""",
+                                 [(g, u, month, t.hour) for u in users])
                 conn.executemany("""INSERT INTO voice_pairs VALUES (?,?,?,?,1)
                                     ON CONFLICT DO UPDATE SET minutes = minutes + 1""",
                                  [(g, a, b, month) for a, b in combinations(users, 2)])
@@ -103,7 +116,8 @@ class VoiceDB:
         g, u = str(guild_id), str(user_id)
         with self._conn() as conn:
             conn.execute("INSERT OR IGNORE INTO voice_optout VALUES (?,?)", (g, u))
-            conn.execute("DELETE FROM voice_time WHERE guild_id=? AND user_id=?", (g, u))
+            for table in ("voice_time", "voice_daily", "voice_hours"):
+                conn.execute(f"DELETE FROM {table} WHERE guild_id=? AND user_id=?", (g, u))
             conn.execute("DELETE FROM voice_pairs WHERE guild_id=? AND ? IN (user_a, user_b)", (g, u))
 
     def opt_in(self, guild_id, user_id):

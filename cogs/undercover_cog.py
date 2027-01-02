@@ -2,12 +2,14 @@
 import asyncio
 import json
 import random
+import time
 from collections import deque
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 
+from utils.recap_db import RecapDB
 from utils.undercover import MAX_PLAYERS, MIN_PLAYERS, Game, default_undercovers
 
 WORDS_PATH = "data/undercover_words.json"
@@ -110,6 +112,7 @@ class GameView(discord.ui.View):
             if winner == "undercover" and game.settled >= game.max_rounds:
                 result += f"\n\n⌛ {game.max_rounds} 輪投票結束，還有臥底沒被抓到。"
             self.cog.finish(self.channel.id, game)
+            self.cog.record(self.channel.guild.id, game, winner)
             title = "🎉 平民獲勝！" if winner == "civilian" else "🕵️ 臥底獲勝！"
             return await self._next(interaction, self.cog.end_embed(game, title, result), over=True)
         game.next_round()
@@ -121,12 +124,22 @@ class UndercoverCog(commands.Cog):
         self.bot = bot
         with open(WORDS_PATH, "r", encoding="utf-8") as f:
             self.words = json.load(f)
+        self.recap = RecapDB()
         self.games = {}   # 語音頻道 id → 進行中的 Game
         self.recent = {}  # 伺服器 id → 最近用過的題目編號
 
     def finish(self, channel_id, game):
         if self.games.get(channel_id) is game:
             del self.games[channel_id]
+
+    def record(self, guild_id, game, winner):
+        """記下戰績；提前結束的局不記。"""
+        players = []
+        for u in game.players:
+            role = "undercover" if u in game.undercovers else "civilian"
+            players.append((u, role, role == winner, u in game.alive))
+        self.recap.add_match(guild_id, "undercover", winner, f"{game.word} / {game.undercover_word}",
+                             players, int(time.time()))
 
     def _pick_words(self, guild_id):
         recent = self.recent.setdefault(guild_id, deque(maxlen=min(RECENT, len(self.words) - 1)))

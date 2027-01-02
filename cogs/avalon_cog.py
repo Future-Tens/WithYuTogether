@@ -1,5 +1,6 @@
 """阿瓦隆：把發起人所在語音頻道的人拉進同一局，私訊身分，用按鈕選隊、表決、出任務。"""
 import asyncio
+import time
 
 import discord
 from discord import app_commands
@@ -7,6 +8,7 @@ from discord.ext import commands
 
 from utils.avalon import (MAX_PLAYERS, MAX_REJECTS, MIN_PLAYERS, ROLES, TEAM_SIZES, WINS, Game, fails_needed,
                           roles_for)
+from utils.recap_db import RecapDB
 
 TIMEOUT = 3600  # 一小時沒人按按鈕就結束這一局
 COLOR = discord.Color.dark_blue()
@@ -113,6 +115,7 @@ class GameView(discord.ui.View):
         self.stop()
         if self.game.phase == "over":
             self.cog.finish(self.channel.id, self.game)
+            self.cog.record(self.channel.guild.id, self.game)
         await interaction.response.edit_message(view=None)
         await self.cog.show(interaction, self.channel, self.game, result)
 
@@ -242,6 +245,7 @@ class StopView(discord.ui.View):
 class AvalonCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+        self.recap = RecapDB()
         self.games = {}  # 語音頻道 id → 進行中的 Game
         self.views = {}  # 語音頻道 id → 目前有效的 GameView
 
@@ -249,6 +253,11 @@ class AvalonCog(commands.Cog):
         if self.games.get(channel_id) is game:
             del self.games[channel_id]
             self.views.pop(channel_id, None)
+
+    def record(self, guild_id, game):
+        """記下戰績；提前結束的局不記。"""
+        players = [(u, game.roles[u], game.is_good(u) == (game.winner == "good"), None) for u in game.seats]
+        self.recap.add_match(guild_id, "avalon", game.winner, game.reason, players, int(time.time()))
 
     async def close_view(self, channel_id):
         """讓目前的按鈕失效，並從訊息上拿掉。"""

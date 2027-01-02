@@ -7,6 +7,8 @@ from discord.ext import commands
 import requests
 from bs4 import BeautifulSoup
 
+TPE = datetime.timezone(datetime.timedelta(hours=8))  # 正式機的主機不在台灣
+
 def get_visual_width(text):
     """計算字串的視覺顯示寬度 (中文=2, 英文/空格=1)"""
     width = 0
@@ -79,7 +81,7 @@ class HoroscopeCog(commands.Cog):
                 embed.add_field(name=f"📌 今日短評", value=f"**{item.text}**", inline=False)
 
                 embed.add_field(name="🍀 今日開運指南", value=lucky_ansi, inline=False)
-                embed.set_footer(text=f"查詢時間 {datetime.datetime.now().strftime('%H:%M')}")
+                embed.set_footer(text=f"查詢時間 {datetime.datetime.now(TPE).strftime('%H:%M')}")
 
                 await inter.edit_original_response(content=None, embed=embed, view=None)
             except Exception as e:
