@@ -1,4 +1,4 @@
-"""聊天等級：在伺服器聊天拿經驗、升級。數值在 data/level.json，升級換身分組見 docs/TODO.md。"""
+"""聊天等級：在管理員設定的頻道聊天拿經驗、升級。數值在 data/level.json，升級換身分組見 docs/TODO.md。"""
 import json
 import random
 import time
@@ -19,13 +19,47 @@ def bar(current, need):
     return "🟩" * filled + "⬜" * (BAR_SIZE - filled)
 
 
+class ChannelView(discord.ui.View):
+    """選擇哪些頻道計算經驗，選完就儲存。"""
+
+    def __init__(self, cog, guild):
+        super().__init__(timeout=300)
+        self.cog = cog
+        # 已經被刪掉的頻道不能當預設值
+        self.pick.default_values = [c for i in cog.channels(guild.id) if (c := guild.get_channel(i))]
+
+    @discord.ui.select(cls=discord.ui.ChannelSelect, placeholder="選擇頻道（可以選好幾個）", min_values=0, max_values=25,
+                       channel_types=[discord.ChannelType.text, discord.ChannelType.news, discord.ChannelType.forum,
+                                      discord.ChannelType.voice, discord.ChannelType.stage_voice])
+    async def pick(self, interaction: discord.Interaction, select: discord.ui.ChannelSelect):
+        self.cog.set_channels(interaction.guild_id, [c.id for c in select.values])
+        await interaction.response.edit_message(content=f"✅ 已更新。\n{self.cog.channels_text(interaction.guild)}",
+                                                view=ChannelView(self.cog, interaction.guild))
+
+
 class LevelCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         with open(CONFIG_PATH, "r", encoding="utf-8") as f:
             self.cfg = json.load(f)
         self.db = LevelDB()
+        self._channels = {}   # 伺服器 → 計算經驗的頻道；每則訊息都要看，所以不每次讀資料庫
         self._last_gain = {}  # (伺服器, 成員) → 上次拿經驗的時間；重啟後歸零沒關係
+
+    def channels(self, guild_id):
+        if guild_id not in self._channels:
+            self._channels[guild_id] = self.db.get_channels(guild_id)
+        return self._channels[guild_id]
+
+    def set_channels(self, guild_id, channel_ids):
+        self.db.set_channels(guild_id, channel_ids)
+        self._channels[guild_id] = self.db.get_channels(guild_id)
+
+    def channels_text(self, guild):
+        ids = [i for i in self.channels(guild.id) if guild.get_channel(i)]
+        if not ids:
+            return "💤 還沒設定計算經驗的頻道，目前在哪裡聊天都不會拿經驗。"
+        return "💬 在這些頻道（和底下的討論串）聊天會拿經驗：" + "、".join(f"<#{i}>" for i in sorted(ids))
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
@@ -33,6 +67,10 @@ class LevelCog(commands.Cog):
             return
         if message.type not in (discord.MessageType.default, discord.MessageType.reply):
             return  # 加入伺服器、釘選等系統訊息不算
+        # 討論串看它所屬的頻道
+        channel_id = message.channel.parent_id if isinstance(message.channel, discord.Thread) else message.channel.id
+        if channel_id not in self.channels(message.guild.id):
+            return
         key, now = (message.guild.id, message.author.id), time.monotonic()
         last = self._last_gain.get(key)
         if last is not None and now - last < self.cfg["cooldown"]:
@@ -67,7 +105,7 @@ class LevelCog(commands.Cog):
         row = self.db.get_user(interaction.guild_id, member.id)
         if row is None:
             return await interaction.response.send_message(
-                f"💬 {member.display_name} 還沒有經驗，在伺服器聊天就會開始累積。", ephemeral=True)
+                f"{member.display_name} 還沒有經驗。\n{self.channels_text(interaction.guild)}", ephemeral=True)
         level, current, need = progress(row["xp"])
         embed = discord.Embed(
             title=f"Lv.{level}", color=discord.Color.blurple(),
@@ -83,7 +121,7 @@ class LevelCog(commands.Cog):
     async def leaderboard(self, interaction: discord.Interaction):
         rows = self.db.leaderboard(interaction.guild_id, self.cfg["rank_size"])
         if not rows:
-            return await interaction.response.send_message("💬 還沒有人有經驗，開始聊天吧！", ephemeral=True)
+            return await interaction.response.send_message(f"還沒有人有經驗。\n{self.channels_text(interaction.guild)}", ephemeral=True)
         lines = [f"{MEDALS.get(i, f'`{i}.`')} <@{r['user_id']}>　**Lv.{progress(r['xp'])[0]}**　{r['xp']:,} 經驗"
                  for i, r in enumerate(rows, 1)]
         embed = discord.Embed(title="🏆 聊天等級排行榜", description="\n".join(lines), color=discord.Color.gold())
@@ -111,7 +149,15 @@ class LevelCog(commands.Cog):
             self.db.set_notify(interaction.guild_id, mode != "off", interaction.channel_id if mode == "here" else None)
         notify, channel_id = self.db.get_notify(interaction.guild_id)
         state = "關閉" if not notify else f"發在 <#{channel_id}>" if channel_id else "私訊升級的人"
-        await interaction.response.send_message(f"{'✅ 已更新。' if mode else ''}升級通知：**{state}**", ephemeral=True)
+        await interaction.response.send_message(f"{'✅ 已更新。' if mode else ''}升級通知：**{state}**\n{self.channels_text(interaction.guild)}", ephemeral=True)
+
+    @app_commands.command(name="設定等級頻道", description="選擇在哪些頻道聊天才會拿經驗，沒有設定就都不算")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_guild=True)
+    async def settings_channels(self, interaction: discord.Interaction):
+        await interaction.response.send_message(
+            f"{self.channels_text(interaction.guild)}\n從選單勾選要計算的頻道，全部取消就是都不算。已經累積的經驗不受影響。",
+            view=ChannelView(self, interaction.guild), ephemeral=True)
 
 
 async def setup(bot):

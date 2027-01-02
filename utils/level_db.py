@@ -14,6 +14,8 @@ SCHEMA = [
         guild_id TEXT PRIMARY KEY,
         notify INTEGER NOT NULL DEFAULT 0,
         notify_channel TEXT)""",
+    # 在哪些頻道聊天才算經驗；一個都沒有 = 完全不算
+    "CREATE TABLE IF NOT EXISTS level_channels (guild_id TEXT, channel_id TEXT, PRIMARY KEY (guild_id, channel_id))",
 ]
 
 
@@ -78,6 +80,18 @@ class LevelDB:
             return [dict(r) for r in conn.execute(
                 "SELECT user_id, xp FROM level_users WHERE guild_id=? ORDER BY xp DESC, user_id LIMIT ?",
                 (str(guild_id), limit))]
+
+    def get_channels(self, guild_id):
+        with self._conn() as conn:
+            return frozenset(int(r["channel_id"]) for r in conn.execute(
+                "SELECT channel_id FROM level_channels WHERE guild_id=?", (str(guild_id),)))
+
+    def set_channels(self, guild_id, channel_ids):
+        """整份換成新的清單。"""
+        with self._conn() as conn:
+            conn.execute("DELETE FROM level_channels WHERE guild_id=?", (str(guild_id),))
+            conn.executemany("INSERT INTO level_channels VALUES (?,?)",
+                             [(str(guild_id), str(c)) for c in set(channel_ids)])
 
     def get_notify(self, guild_id):
         """回傳 (要不要通知, 頻道 ID 或 None)；None 代表私訊本人。"""
