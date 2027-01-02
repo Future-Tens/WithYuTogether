@@ -17,6 +17,7 @@ class HelpCog(commands.Cog):
         embed.add_field(name="💬 聊天等級", value="在伺服器聊天就能拿經驗、升級\n`/等級` 查看等級和經驗\n`/等級排行` 伺服器排行榜\n`/設定等級 頻道:#頻道` 開啟升級通知，預設關閉 (管理員)", inline=False)
         embed.add_field(name="📌 群友名言集", value="對訊息按右鍵 →「應用程式」→「收藏名言」\n`/名言` 隨機抽一句（可指定成員）\n`/名言排行` 誰最常被收藏\n`/設定名言` 每天自動貼一句 (管理員)", inline=False)
         embed.add_field(name="🎙️ 語音陪伴榜", value="`/語音排行` 誰掛最久、誰跟誰最常一起\n`/語音紀錄` 查看時數和最常一起的人\n`/語音隱私` 停止或恢復記錄自己", inline=False)
+        embed.add_field(name="📣 揪團", value="`/揪團` 填表單發起活動，大家按按鈕報名，額滿可以排候補，開始前會私訊提醒\n`/出遊` 揪大家出遊，可以設定截止報名時間，前一天 18:00 私訊提醒\n`/揪團列表` 查看還在報名的揪團", inline=False)
         embed.add_field(name="🕵️ 誰是臥底", value="進入語音頻道後輸入 `/誰是臥底`，機器人會把詞私訊給頻道裡的每個人（至少 3 人）", inline=False)
         embed.add_field(name="⏰ 提醒功能 (管理員)", value="`/設定提醒`、`/提醒列表`、`/移除提醒`", inline=False)
         embed.add_field(name="📢 公告設定 (管理員)", value="`/設定公告 頻道:#頻道` 指定機器人發公告的頻道（小鎮傳說任務、彩虹產物等）\n`/設定公告` 查看或取消目前的設定", inline=False)
