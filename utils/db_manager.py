@@ -53,19 +53,7 @@ class DatabaseManager:
                 )
             """)
 
-            # 3. 提醒系統表 (整合 reminders.json)
-            cursor.execute("""
-                CREATE TABLE IF NOT EXISTS reminders (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id TEXT,
-                    channel_id TEXT,
-                    remind_time TEXT,
-                    content TEXT,
-                    is_completed INTEGER DEFAULT 0
-                )
-            """)
-
-            # 4. Valorant 帳號綁定表
+            # 3. Valorant 帳號綁定表
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS valorant_accounts (
                     user_id TEXT PRIMARY KEY,

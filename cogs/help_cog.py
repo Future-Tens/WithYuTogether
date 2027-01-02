@@ -19,7 +19,7 @@ class HelpCog(commands.Cog):
         embed.add_field(name="🎙️ 語音陪伴榜", value="`/語音排行` 誰掛最久、誰跟誰最常一起\n`/語音紀錄` 查看時數和最常一起的人\n`/語音隱私` 停止或恢復記錄自己", inline=False)
         embed.add_field(name="📣 揪團", value="`/揪團` 填表單發起活動，大家按按鈕報名，額滿可以排候補，開始前會私訊提醒\n`/出遊` 揪大家出遊，可以設定截止報名時間，前一天 18:00 私訊提醒\n`/揪團列表` 查看還在報名的揪團", inline=False)
         embed.add_field(name="🕵️ 誰是臥底", value="進入語音頻道後輸入 `/誰是臥底`，機器人會把詞私訊給頻道裡的每個人（至少 3 人）", inline=False)
-        embed.add_field(name="⏰ 提醒功能 (管理員)", value="`/設定提醒`、`/提醒列表`、`/移除提醒`", inline=False)
+        embed.add_field(name="⏰ 提醒", value="`/提醒列表` 查看所有提醒，按提醒訊息的「私訊提醒我」就會收到私訊\n`/設定提醒` 填表單，提醒會發在輸入指令的頻道 (管理員)\n`/刪除提醒` 用編號或標題刪除 (管理員)", inline=False)
         embed.add_field(name="📢 公告設定 (管理員)", value="`/設定公告 頻道:#頻道` 指定機器人發公告的頻道（小鎮傳說任務、彩虹產物等）\n`/設定公告` 查看或取消目前的設定", inline=False)
         embed.add_field(name="🔮 命理功能", value="`/塔羅占卜` (每日一次)\n`/星座運勢` (選單查詢)", inline=False)
         embed.add_field(name="🍱 隨機抽餐", value="`/午餐推薦`、`/晚餐推薦`", inline=False)
