@@ -43,11 +43,16 @@ class LevelCog(commands.Cog):
             await self._notify(message, after)
 
     async def _notify(self, message, level):
-        """私訊升級的人，別人看不到。沒開放私訊就不通知，不會改發到頻道。"""
-        if not self.db.get_notify(message.guild.id):
+        """依設定私訊本人，或發在指定的頻道。發不出去就不通知，不會改用另一種方式。"""
+        notify, channel_id = self.db.get_notify(message.guild.id)
+        if not notify:
             return
         try:
-            await message.author.send(f"🎉 恭喜！你在 **{message.guild.name}** 升到 **Lv.{level}** 了！", silent=True)
+            if channel_id is None:
+                await message.author.send(f"🎉 恭喜！你在 **{message.guild.name}** 升到 **Lv.{level}** 了！", silent=True)
+            elif channel := message.guild.get_channel_or_thread(channel_id):
+                await channel.send(f"🎉 恭喜 {message.author.mention} 升到 **Lv.{level}**！",
+                                   allowed_mentions=discord.AllowedMentions.none(), silent=True)
         except discord.HTTPException:
             pass
 
@@ -86,17 +91,26 @@ class LevelCog(commands.Cog):
             embed.set_footer(text=f"你的排名：第 {me['rank']} 名")
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="設定等級", description="設定升級時要不要私訊通知本人")
+    @app_commands.command(name="設定等級", description="設定升級通知：私訊本人、發在這個頻道，或關閉")
     @app_commands.guild_only()
     @app_commands.default_permissions(manage_guild=True)
     @app_commands.rename(mode="通知")
     @app_commands.describe(mode="不填則查看目前的設定")
-    @app_commands.choices(mode=[app_commands.Choice(name="私訊升級的人", value="on"),
+    @app_commands.choices(mode=[app_commands.Choice(name="私訊升級的人", value="dm"),
+                                app_commands.Choice(name="發在這個頻道（大家都看得到）", value="here"),
                                 app_commands.Choice(name="關閉", value="off")])
     async def settings(self, interaction: discord.Interaction, mode: str | None = None):
+        if mode == "here":
+            perms = interaction.app_permissions
+            can_send = (perms.send_messages_in_threads if isinstance(interaction.channel, discord.Thread)
+                        else perms.send_messages)
+            if not (perms.view_channel and can_send):
+                return await interaction.response.send_message(
+                    "❌ 我在這個頻道沒有發言權限，請先調整權限，或換一個頻道。", ephemeral=True)
         if mode:
-            self.db.set_notify(interaction.guild_id, mode == "on")
-        state = "私訊升級的人" if self.db.get_notify(interaction.guild_id) else "關閉"
+            self.db.set_notify(interaction.guild_id, mode != "off", interaction.channel_id if mode == "here" else None)
+        notify, channel_id = self.db.get_notify(interaction.guild_id)
+        state = "關閉" if not notify else f"發在 <#{channel_id}>" if channel_id else "私訊升級的人"
         await interaction.response.send_message(f"{'✅ 已更新。' if mode else ''}升級通知：**{state}**", ephemeral=True)
 
 

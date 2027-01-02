@@ -8,10 +8,12 @@ SCHEMA = [
         xp INTEGER NOT NULL DEFAULT 0,
         messages INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (guild_id, user_id))""",
-    # 升級時私訊本人，沒有這一列 = 不通知
+    # 升級通知，沒有這一列 = 不通知；notify_channel 是 NULL = 私訊本人，有值 = 發在那個頻道。
+    # 舊資料庫可能還有 channel_id 欄位，那是改成私訊之前的設定，不再使用
     """CREATE TABLE IF NOT EXISTS level_settings (
         guild_id TEXT PRIMARY KEY,
-        notify INTEGER NOT NULL DEFAULT 0)""",
+        notify INTEGER NOT NULL DEFAULT 0,
+        notify_channel TEXT)""",
 ]
 
 
@@ -38,6 +40,9 @@ class LevelDB:
         with self._conn() as conn:
             for stmt in SCHEMA:
                 conn.execute(stmt)
+            # 舊資料表補欄位
+            if "notify_channel" not in [r["name"] for r in conn.execute("PRAGMA table_info(level_settings)")]:
+                conn.execute("ALTER TABLE level_settings ADD COLUMN notify_channel TEXT")
 
     @contextmanager
     def _conn(self):
@@ -75,12 +80,17 @@ class LevelDB:
                 (str(guild_id), limit))]
 
     def get_notify(self, guild_id):
+        """回傳 (要不要通知, 頻道 ID 或 None)；None 代表私訊本人。"""
         with self._conn() as conn:
-            row = conn.execute("SELECT notify FROM level_settings WHERE guild_id=?", (str(guild_id),)).fetchone()
-        return bool(row and row["notify"])
+            row = conn.execute("SELECT notify, notify_channel FROM level_settings WHERE guild_id=?",
+                               (str(guild_id),)).fetchone()
+        if row is None or not row["notify"]:
+            return False, None
+        return True, int(row["notify_channel"]) if row["notify_channel"] else None
 
-    def set_notify(self, guild_id, notify):
+    def set_notify(self, guild_id, notify, channel_id=None):
         with self._conn() as conn:
-            conn.execute("""INSERT INTO level_settings (guild_id, notify) VALUES (?,?)
-                            ON CONFLICT (guild_id) DO UPDATE SET notify = excluded.notify""",
-                         (str(guild_id), int(notify)))
+            conn.execute("""INSERT INTO level_settings (guild_id, notify, notify_channel) VALUES (?,?,?)
+                            ON CONFLICT (guild_id) DO UPDATE SET
+                                notify = excluded.notify, notify_channel = excluded.notify_channel""",
+                         (str(guild_id), int(notify), str(channel_id) if channel_id else None))
